@@ -89,8 +89,10 @@ export default function Home() {
         {/* Live Player Section */}
         <LivePlayer />
 
-        <HomeLineup shows={dailyShows} />
+        {/* Partners Marquee */}
         <PartnersSlider />
+
+        <HomeLineup shows={dailyShows} />
         <HomeTrending
           items={filteredContent}
           categories={trendingCategories}
