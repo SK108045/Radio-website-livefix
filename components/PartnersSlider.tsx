@@ -12,10 +12,10 @@ const partners = [
     imgClass: 'h-5 sm:h-6 w-auto object-contain',
   },
   {
-    name: 'Quickbet',
-    src: '/partners/quickbet.svg',
-    bgClass: 'bg-[#34353a]',
-    imgClass: 'h-10 sm:h-12 w-auto object-contain',
+    name: 'Quickmart',
+    src: '/partners/quickmart.svg',
+    bgClass: 'bg-white',
+    imgClass: 'h-7 sm:h-8 w-auto object-contain',
   },
   {
     name: '22Bet',
