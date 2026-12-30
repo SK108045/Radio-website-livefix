@@ -5,3 +5,10 @@ compatibility_date = "2026-12-22"
 [[r2_buckets]]
 binding = "TICKET_QR"
 bucket_name = "rieng-event-tickets"
+
+[[r2_buckets]]
+binding = "RADIO_ASSETS"
+bucket_name = "rieng-radio-assets"
+
+[vars]
+PUBLIC_R2_URL = "https://pub-d3ac0a0575214422bdebd97ac9ea3841.r2.dev"

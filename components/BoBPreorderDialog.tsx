@@ -93,7 +93,7 @@ export default function BoBPreorderDialog({ open, onOpenChange, testMode = false
         </div>
         <div>
           <p className="mb-1 text-[10px] font-bold uppercase tracking-[.22em] text-orange-400">{testMode ? 'KSh 1 end-to-end test · NOT A PRE-ORDER' : 'RIENG254 exclusive pre-order'}</p>
-          <DialogTitle className="text-2xl font-black tracking-tight">BoB — SWAT × Unco Jing Jong</DialogTitle>
+          <DialogTitle className="text-2xl font-black tracking-tight">BoB — BoomGang Crew</DialogTitle>
         </div>
       </div>
       <DialogDescription className="text-sm leading-6 text-neutral-300">

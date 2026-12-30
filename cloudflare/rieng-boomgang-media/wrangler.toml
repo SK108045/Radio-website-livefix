@@ -1,0 +1,10 @@
+name = "rieng-boomgang-media"
+main = "worker.js"
+compatibility_date = "2026-12-30"
+
+[[r2_buckets]]
+binding = "RADIO_ASSETS"
+bucket_name = "rieng-radio-assets"
+
+[vars]
+PUBLIC_R2_URL = "https://pub-d3ac0a0575214422bdebd97ac9ea3841.r2.dev"

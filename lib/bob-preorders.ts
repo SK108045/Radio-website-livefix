@@ -35,7 +35,7 @@ export async function initiateBobPayment(order: BobOrder) {
   const expectedAmount = order.is_test ? 1 : BOB_PRICE_KSH
   if (Number(order.amount) !== expectedAmount) throw new Error('Invalid BoB order amount.')
   const result = await requestTrackStk(order.phone, order.reference, expectedAmount,
-    order.is_test ? 'RIENG BoB KSh 1 payment test (no pre-order)' : 'BoB - SWAT x Unco Jing Jong pre-order')
+    order.is_test ? 'RIENG BoB KSh 1 payment test (no pre-order)' : 'BoB - BoomGang Crew pre-order')
   const saved = await db.from('bob_preorders')
     .update({ status: result.status, provider_id: result.providerId || null, note: result.note })
     .eq('id', order.id).eq('status', 'uncertain').is('provider_id', null).select('*').maybeSingle()
@@ -71,7 +71,7 @@ export async function deliverBobSms(order: BobOrder): Promise<BobOrder> {
       claimed.is_test
         ? 'RIENG254 TEST: BoB KSh 1 payment succeeded. Test code: ' + claimed.code +
           '. NOT A VALID PRE-ORDER. M-Pesa: ' + claimed.receipt + '.'
-        : 'RIENG254: Your BoB pre-order (SWAT x Unco Jing Jong) is confirmed! ' +
+        : 'RIENG254: Your BoB pre-order (BoomGang Crew) is confirmed! ' +
           'Amount: KSh 150. Your unique code: ' + claimed.code +
           '. Keep this SMS as your pre-order proof. M-Pesa: ' + claimed.receipt + '.'
     )
