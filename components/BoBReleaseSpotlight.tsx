@@ -1,13 +1,25 @@
 'use client'
 
-import Image from 'next/image'
-import { useState } from 'react'
+import { useEffect, useState } from 'react'
 import { Disc3, Sparkles, Ticket } from 'lucide-react'
 import BoBPreorderDialog from './BoBPreorderDialog'
 import styles from './BoBReleaseSpotlight.module.css'
 
+type Release = { published?: boolean; title?: string; crew?: string; coverUrl?: string; audioUrl?: string }
+
 export default function BoBReleaseSpotlight() {
   const [preorderOpen, setPreorderOpen] = useState(false)
+  const [release, setRelease] = useState<Release | null>(null)
+
+  useEffect(() => {
+    let active = true
+    fetch('https://rieng-boomgang-media.johnwakaba146.workers.dev/current', { cache: 'no-store' })
+      .then(r => r.ok ? r.json() : null)
+      .then(data => { if (active && data?.published) setRelease(data) })
+      .catch(() => {})
+    return () => { active = false }
+  }, [])
+
   return (
     <section id="upcoming-release" aria-labelledby="bob-release-title" className={styles.section}>
       <div className={styles.inner}>
@@ -27,13 +39,12 @@ export default function BoBReleaseSpotlight() {
 
             <div className={styles.trackBlock}>
               <span className={styles.smallLabel}>Upcoming release</span>
-              <p className={styles.trackName}>BoB<span className={styles.trackPeriod}>.</span></p>
-              <p className={styles.artists}>SWAT <span>×</span> UNCO JING JONG</p>
+              <p className={styles.trackName}>{release?.title || 'BoB'}<span className={styles.trackPeriod}>.</span></p>
+              <p className={styles.artists}>BOOMGANG <span>×</span> CREW</p>
             </div>
 
             <p className={styles.description}>
-              Two voices. One new drop. We&apos;ve got something special cooking for Kenyan music.
-              Pre-order BoB now for KSh 150 and receive your unique confirmation code by SMS after payment.
+              BoomGang Crew is bringing the next RIENG drop. Pre-order now for KSh 150 and receive your unique confirmation code by SMS after payment.
             </p>
 
             <div className={styles.actions}>
@@ -49,14 +60,9 @@ export default function BoBReleaseSpotlight() {
           <div className={styles.visual}>
             <div className={styles.orangeGlow} aria-hidden="true" />
             <div className={styles.frame}>
-              <Image
-                src="/releases/bob-swat-unco-jing-jong.webp"
-                alt="BoB coming soon poster featuring SWAT and Unco Jing Jong, presented by Rieng254.com"
-                width={1024}
-                height={1536}
-                sizes="(max-width: 760px) 90vw, (max-width: 1100px) 44vw, 480px"
-                className={styles.poster}
-              />
+              {release?.coverUrl
+                ? <img src={release.coverUrl} alt={release.title ? `${release.title} cover art by BoomGang Crew` : 'BoomGang Crew release cover art'} className={styles.poster} />
+                : <img src="/releases/bob-swat-unco-jing-jong.webp" alt="BoomGang Crew release coming soon poster" className={styles.poster} />}
             </div>
             <div className={styles.cornerTag}>COMING SOON <span>↗</span></div>
           </div>
@@ -65,9 +71,9 @@ export default function BoBReleaseSpotlight() {
         <div className={styles.bottomline}>
           <span>RIENG254.COM PRESENTS</span>
           <span className={styles.bottomDot} aria-hidden="true">✳</span>
-          <span>SWAT × UNCO JING JONG</span>
+          <span>BOOMGANG CREW</span>
           <span className={styles.bottomDot} aria-hidden="true">✳</span>
-          <span>BoB — COMING SOON</span>
+          <span>{release?.title || 'BoB'} — COMING SOON</span>
         </div>
       </div>
       <BoBPreorderDialog open={preorderOpen} onOpenChange={setPreorderOpen} />
