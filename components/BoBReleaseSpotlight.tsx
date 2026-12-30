@@ -54,6 +54,7 @@ export default function BoBReleaseSpotlight() {
               <span className={styles.preorderPrice}>KSh 150 · M-Pesa</span>
             </div>
 
+            {release?.audioUrl && <div className="mt-6 max-w-xl"><p className="mb-2 text-xs font-bold uppercase tracking-[.16em] text-orange-300">Listen to the track</p><audio controls preload="metadata" src={release.audioUrl} className="w-full" aria-label={release.title ? `Listen to ${release.title}` : 'Listen to BoomGang Crew release'} /></div>}
             <p className={styles.broughtToYou}><Disc3 size={15} aria-hidden="true" /> Music. Culture. Kenya.</p>
           </div>
 
@@ -62,7 +63,7 @@ export default function BoBReleaseSpotlight() {
             <div className={styles.frame}>
               {release?.coverUrl
                 ? <img src={release.coverUrl} alt={release.title ? `${release.title} cover art by BoomGang Crew` : 'BoomGang Crew release cover art'} className={styles.poster} />
-                : <img src="/releases/bob-swat-unco-jing-jong.webp" alt="BoomGang Crew release coming soon poster" className={styles.poster} />}
+                : <div className={styles.poster} role="img" aria-label="BoomGang Crew release artwork is coming soon"><span className="flex h-full min-h-72 items-center justify-center text-center text-5xl font-black uppercase tracking-tight text-orange-500">BoomGang<br/>Crew.</span></div>}
             </div>
             <div className={styles.cornerTag}>COMING SOON <span>↗</span></div>
           </div>
