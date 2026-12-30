@@ -32,7 +32,8 @@ function base64Url(bytes) {
   return btoa(String.fromCharCode(...new Uint8Array(bytes))).replace(/\+/g, "-").replace(/\//g, "_").replace(/=+$/, "");
 }
 function decodeBase64Url(value) {
-  return Uint8Array.from(atob(value.replace(/-/g, "+").replace(/_/g, "/")), char => char.charCodeAt(0));
+  const base64 = value.replace(/-/g, "+").replace(/_/g, "/");
+  return Uint8Array.from(atob(base64.padEnd(Math.ceil(base64.length / 4) * 4, "=")), char => char.charCodeAt(0));
 }
 async function hmac(secret, value) {
   const key = await crypto.subtle.importKey("raw", new TextEncoder().encode(secret), { name: "HMAC", hash: "SHA-256" }, false, ["sign"]);
@@ -61,17 +62,33 @@ async function handleBoomGang(request, env, url) {
     if (!["cover", "audio"].includes(kind) || !await validMediaToken(request, env.RADIO_BACKEND_TOKEN, kind))
       return mediaJson({ error: "Unauthorized upload." }, 401);
     const type = request.headers.get("content-type") || "";
-    const length = Number(request.headers.get("content-length") || "0");
     const max = kind === "cover" ? 10 * 1024 * 1024 : 100 * 1024 * 1024;
-    if (!length || length > max) return mediaJson({ error: "File is empty or exceeds the size limit." }, 413);
     const allowed = kind === "cover" ? ["image/jpeg", "image/png", "image/webp"] : ["audio/mpeg"];
     if (!allowed.includes(type)) return mediaJson({ error: "Unsupported file type." }, 415);
     const extension = kind === "cover" ? ({ "image/jpeg": "jpg", "image/png": "png", "image/webp": "webp" }[type]) : "mp3";
     const key = "boomgang/" + (kind === "cover" ? "cover." + extension : "song.mp3");
-    await env.RADIO_ASSETS.put(key, request.body, {
-      httpMetadata: { contentType: type, cacheControl: "public, max-age=31536000, immutable" }
-    });
-    return mediaJson({ ok: true, key }, 201);
+    if (!request.body) return mediaJson({ error: "No file was received." }, 400);
+    let uploadedBytes = 0;
+    const limitedBody = request.body.pipeThrough(new TransformStream({
+      transform(chunk, controller) {
+        uploadedBytes += chunk.byteLength;
+        if (uploadedBytes > max) {
+          controller.error(new Error("Upload exceeds the configured size limit."));
+          return;
+        }
+        controller.enqueue(chunk);
+      }
+    }));
+    try {
+      await env.RADIO_ASSETS.put(key, limitedBody, {
+        httpMetadata: { contentType: type, cacheControl: "public, max-age=31536000, immutable" }
+      });
+    } catch {
+      await env.RADIO_ASSETS.delete(key);
+      return mediaJson({ error: "Upload failed or exceeded the size limit. Please retry with a smaller file." }, 413);
+    }
+    if (!uploadedBytes) return mediaJson({ error: "The uploaded file was empty." }, 400);
+    return mediaJson({ ok: true, key, size: uploadedBytes }, 201);
   }
   if (url.pathname === "/boomgang/publish" && request.method === "POST") {
     if (!await validMediaToken(request, env.RADIO_BACKEND_TOKEN, "publish")) return mediaJson({ error: "Unauthorized." }, 401);
