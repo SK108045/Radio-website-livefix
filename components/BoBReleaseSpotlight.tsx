@@ -6,7 +6,7 @@ import BoomGangPurchaseDialog from './BoomGangPurchaseDialog'
 import BoomGangPoster from './BoomGangPoster'
 import styles from './BoBReleaseSpotlight.module.css'
 
-type Release = { published?: boolean; title?: string; crew?: string }
+type Release = { published?: boolean; title?: string; crew?: string; testMode?: boolean }
 
 export default function BoBReleaseSpotlight() {
   const [purchaseOpen, setPurchaseOpen] = useState(false)
@@ -21,7 +21,7 @@ export default function BoBReleaseSpotlight() {
     return () => { active = false }
   }, [])
 
-  const available = Boolean(release?.published && release.title)
+  const available = Boolean(release?.published && release.title && !release.testMode)
 
   return (
     <section id="upcoming-release" aria-labelledby="boomgang-release-heading" className={styles.section}>
@@ -41,18 +41,20 @@ export default function BoBReleaseSpotlight() {
             </h2>
 
             <div className={styles.trackBlock}>
-              <span className={styles.smallLabel}>Upcoming release</span>
+              <span className={styles.smallLabel}>{release?.testMode ? 'TEST UPLOAD · NOT FOR SALE' : 'Upcoming release'}</span>
               <p className={styles.trackName}>{release?.title || 'Song title coming soon'}<span className={styles.trackPeriod}>.</span></p>
               <p className={styles.artists}>BoomGang Crew</p>
             </div>
 
             <p className={styles.description}>
-              Get the official BoomGang Crew MP3 for KSh 150. Pay with M-Pesa and unlock 24-hour listening access once Paystack confirms your payment.
+              {release?.testMode
+                ? 'This is a temporary RIENG upload test. The song title is being checked on the public frontend; purchases are disabled until the official release is published.'
+                : 'Get the official BoomGang Crew MP3 for KSh 150. Pay with M-Pesa and unlock 24-hour listening access once Paystack confirms your payment.'}
             </p>
 
             <div className={styles.actions}>
               <button type="button" onClick={() => setPurchaseOpen(true)} disabled={!available} className={styles.button}>
-                <Ticket size={19} aria-hidden="true" /> {available ? 'Buy MP3 · KSh 150' : 'Song coming soon'}
+                <Ticket size={19} aria-hidden="true" /> {release?.testMode ? 'Test upload · Not for sale' : available ? 'Buy MP3 · KSh 150' : 'Song coming soon'}
               </button>
               <span className={styles.preorderPrice}>24-hour access · M-Pesa</span>
             </div>
