@@ -1,7 +1,7 @@
 'use client'
 import { useState } from 'react'
 
-const MEDIA = 'https://rieng-boomgang-media.johnwakaba146.workers.dev'
+const MEDIA = 'https://rieng-event-tickets.johnwakaba146.workers.dev/boomgang'
 
 async function token(kind: 'cover' | 'audio') {
   const response = await fetch('/api/boomgang/upload-token', { method: 'POST', headers: { 'content-type': 'application/json' }, body: JSON.stringify({ kind }) })
