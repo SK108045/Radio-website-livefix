@@ -13,7 +13,7 @@ export default function BoBReleaseSpotlight() {
 
   useEffect(() => {
     let active = true
-    fetch('https://rieng-boomgang-media.johnwakaba146.workers.dev/current', { cache: 'no-store' })
+    fetch('https://rieng-event-tickets.johnwakaba146.workers.dev/boomgang/current', { cache: 'no-store' })
       .then(r => r.ok ? r.json() : null)
       .then(data => { if (active && data?.published) setRelease(data) })
       .catch(() => {})
