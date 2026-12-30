@@ -164,7 +164,7 @@ export default function ContractSigningForm({ token, status, expiresAt }: Props)
   return <main className="min-h-screen bg-[#080b12] px-4 py-8 text-white sm:px-6 sm:py-12">
     <div className="mx-auto max-w-5xl">
       <header className="mb-8 border-b border-white/10 pb-6">
-        <p className="text-xs font-black uppercase tracking-[.24em] text-orange-400">RIENG RADIO Â· CONTRACTS</p>
+        <p className="text-xs font-black uppercase tracking-[.24em] text-orange-400">RIENG RADIO · CONTRACTS</p>
         <p className="mt-1 text-sm text-slate-400">Digital Music Hosting & Distribution</p>
       </header>
 
@@ -175,14 +175,14 @@ export default function ContractSigningForm({ token, status, expiresAt }: Props)
         <p className="text-xs font-black uppercase tracking-[.2em] text-emerald-300">Agreement signed</p>
         <h1 className="mt-3 text-3xl font-black">Your signed agreement is ready.</h1>
         <p className="mt-3 text-sm leading-6 text-slate-300">The final PDF should have downloaded automatically. You can download the signed copy again below.</p>
-        <button type="button" onClick={downloadSigned} disabled={busy} className="mt-6 rounded-xl bg-orange-500 px-5 py-3 text-sm font-black text-black disabled:opacity-50">{busy ? 'Preparing PDFâ¦' : 'Download signed PDF'}</button>
+        <button type="button" onClick={downloadSigned} disabled={busy} className="mt-6 rounded-xl bg-orange-500 px-5 py-3 text-sm font-black text-black disabled:opacity-50">{busy ? 'Preparing PDF...' : 'Download signed PDF'}</button>
         {error && <p role="alert" className="mt-4 text-sm text-red-300">{error}</p>}
       </section> : <>
         <section className="overflow-hidden rounded-2xl border border-slate-200 bg-white text-slate-800 shadow-2xl">
           <div className="bg-[#101827] px-6 py-7 text-white sm:px-10">
             <p className="text-xs font-black uppercase tracking-[.22em] text-orange-400">Digital Music Hosting & Distribution</p>
             <h1 className="mt-3 max-w-3 xl text-3xl font-black leading-tight sm:text-4xl">{CONTRACT_TITLE}</h1>
-            <p className="mt-3 text-sm text-slate-300">Between RiengRadio and BoomGang Â· Effective when BoomGang signs</p>
+            <p className="mt-3 text-sm text-slate-300">Between RiengRadio and BoomGang · Effective when BoomGang signs</p>
           </div>
           <div className="space-y-7 px-6 py-7 sm:px-10 sm:py-10">
             <p className="text-sm leading-7 text-slate-700">{CONTRACT_OPENING}</p>
@@ -213,14 +213,14 @@ export default function ContractSigningForm({ token, status, expiresAt }: Props)
             </section>)}
             <section className="grid gap-4 rounded-xl border border-orange-200 bg-orange-50 p-4 sm:grid-cols-2">
               <div>
-                <p className="text-xs font-black uppercase tracking-widest text-orange-700">For RiengRadio Â· Host</p>
+                <p className="text-xs font-black uppercase tracking-widest text-orange-700">For RiengRadio · Host</p>
                 <p className="mt-3 text-lg font-black">{HOST_REPRESENTATIVE}</p>
                 <p className="text-sm text-slate-700">{HOST_REPRESENTATIVE_TITLE}</p>
                 <p className="text-sm text-slate-700">RiengRadio</p>
                 <p className="mt-3 text-xs leading-5 text-slate-600">Host acceptance is recorded by issuing this Agreement through its official signing link. No separate Host signature field is required.</p>
               </div>
               <div>
-                <p className="text-xs font-black uppercase tracking-widest text-orange-700">For BoomGang Â· Artist / Label</p>
+                <p className="text-xs font-black uppercase tracking-widest text-orange-700">For BoomGang · Artist / Label</p>
                 <p className="mt-3 text-sm leading-6 text-slate-700">The authorised representative's name, capacity, drawn electronic signature and signing date will be inserted into the completed PDF.</p>
               </div>
             </section>
@@ -245,11 +245,11 @@ export default function ContractSigningForm({ token, status, expiresAt }: Props)
             </div>
             <label className="flex cursor-pointer items-start gap-3 rounded-xl border border-white/10 bg-black/20 p-4 text-sm leading-6 text-slate-200"><input type="checkbox" checked={accepted} onChange={e => setAccepted(e.target.checked)} disabled={busy} className="mt-1 h-4 w-4 accent-orange-500" /><span>{ELECTRONIC_ACCEPTANCE_NOTICE}</span></label>
             <p className="text-xs leading-5 text-slate-400">Signing record notice: RiengRadio will retain the signatory details, signature strokes, signing time, browser information and a privacy-protective IP verification hash with the final PDF. This records an electronic signature and intent; it does not issue a certificate-based advanced digital signature.</p>
-            <button type="submit" disabled={busy || !accepted || !signature.length} className="inline-flex min-h-12 w-full items-center justify-center rounded-xl bg-orange-500 px-6 py-3 text-sm font-black text-black transition hover:bg-orange-400 disabled:cursor-not-allowed disabled:opacity-50 sm:w-auto">{busy ? 'Recording signature and preparing PDFâ¦' : 'Sign Agreement & Download PDF'}</button>
+            <button type="submit" disabled={busy || !accepted || !signature.length} className="inline-flex min-h-12 w-full items-center justify-center rounded-xl bg-orange-500 px-6 py-3 text-sm font-black text-black transition hover:bg-orange-400 disabled:cursor-not-allowed disabled:opacity-50 sm:w-auto">{busy ? 'Recording signature and preparing PDF...' : 'Sign Agreement & Download PDF'}</button>
             {error && <p role="alert" className="rounded-lg border border-red-400/30 bg-red-400/10 p-3 text-sm text-red-200">{error}</p>}
           </form>
         </section>
-        <p className="mt-5 text-center text-xs text-slate-500">Confidential agreement Â· riengradio.co.ke Â³ Private signing link</p>
+        <p className="mt-5 text-center text-xs text-slate-500">Confidential agreement · riengradio.co.ke · Private signing link</p>
       </></div>
   </main>
 }
