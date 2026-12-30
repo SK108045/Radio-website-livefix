@@ -4,21 +4,36 @@ import { cookies } from 'next/headers'
 
 const COOKIE = 'boomgang_upload_session'
 const TTL = 8 * 60 * 60 * 1000
+const AUDIO_KEY = /^boomgang\/audio\/[0-9a-f-]{36}\.mp3$/
 
 function secret() {
   const value = process.env.BOOMGANG_PAGE_PASSWORD || ''
   return value.length >= 16 ? value : null
 }
 
+function signingSecret() {
+  const value = process.env.RADIO_BACKEND_TOKEN || ''
+  if (value.length < 32) throw new Error('BoomGang media service is not configured.')
+  return value
+}
+
 function sign(value: string, key: string) {
   return createHmac('sha256', key).update(value).digest('base64url')
 }
 
-export function createUploadToken(kind: 'cover' | 'audio' | 'publish') {
-  const key = process.env.RADIO_BACKEND_TOKEN
-  if (!key || key.length < 32) throw new Error('BoomGang media upload is not configured.')
-  const payload = Buffer.from(JSON.stringify({ kind, exp: Date.now() + 5 * 60 * 1000 })).toString('base64url')
+function signedPayload(data: Record<string, unknown>, ttlMs: number) {
+  const key = signingSecret()
+  const payload = Buffer.from(JSON.stringify({ ...data, exp: Date.now() + ttlMs })).toString('base64url')
   return payload + '.' + sign(payload, key)
+}
+
+export function createUploadToken(kind: 'audio' | 'publish') {
+  return signedPayload({ kind }, 5 * 60 * 1000)
+}
+
+export function createPlaybackToken(audioKey: string) {
+  if (!AUDIO_KEY.test(audioKey)) throw new Error('Invalid release audio key.')
+  return signedPayload({ kind: 'playback', key: audioKey }, 90 * 1000)
 }
 
 export async function startBoomGangSession(password: string) {
