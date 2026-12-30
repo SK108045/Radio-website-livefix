@@ -111,10 +111,10 @@ class ContractLayout {
     this.pageNumber += 1
     this.page = { commands: [], y: 765 }
     this.pages.push(this.page)
-    this.rect(0, PAGE_HEIGHT - 48, PAGE_WIDTH, 48, [0.055, 0.075, 0.12])
-    this.rect(0, PAGE_HEIGHT - 51, PAGE_WIDTH, 3, [0.91, 0.37, 0.10])
-    this.text('RIENG RADIO', LEFT, PAGE_HEIGHT - 29, 13, 'F2', [1, 1, 1])
-    this.text('DIGITAL MUSIC HOSTING & DISTRIBUTION', 410, PAGE_HEIGHT - 28, 6.6, 'F2', [0.88, 0.90, 0.94])
+    this.rect(0, PAGE_HEIGHT - 48, PAGE_WIDTH, 48, [1, 1, 1])
+    this.rect(0, PAGE_HEIGHT - 51, PAGE_WIDTH, 2, [0.91, 0.37, 0.10])
+    this.text('RIENG RADIO', LEFT, PAGE_HEIGHT - 29, 13, 'F2', [0.055, 0.075, 0.12])
+    this.text('MUSIC HOSTING & DISTRIBUTION', 423, PAGE_HEIGHT - 28, 6.6, 'F2', [0.38, 0.41, 0.46])
     this.line(LEFT, 51, RIGHT, 51, [0.82, 0.84, 0.87], 0.45)
     this.page.y = PAGE_HEIGHT - 75
   }
@@ -169,10 +169,10 @@ class ContractLayout {
     const x = LEFT, w = RIGHT - LEFT
     const row1 = 24, row2 = 31, row3 = 31
     this.ensure(row1 + row2 + row3 + 20)
-    this.rect(x, this.page.y - row1, w, row1, [0.055, 0.075, 0.12])
-    this.text('PARTY', x + 10, this.page.y - 16, 8, 'F2', [1, 1, 1])
-    this.text('ROLE UNDER THIS AGREEMENT', x + 150, this.page.y - 16, 8, 'F2', [1, 1, 1])
-    this.text('SHARE', x + 435, this.page.y - 16, 8, 'F2', [1, 1, 1])
+    this.rect(x, this.page.y - row1, w, row1, [0.94, 0.95, 0.97])
+    this.text('PARTY', x + 10, this.page.y - 16, 8, 'F2', [0.10, 0.13, 0.18])
+    this.text('ROLE UNDER THIS AGREEMENT', x + 150, this.page.y - 16, 8, 'F2', [0.10, 0.13, 0.18])
+    this.text('SHARE', x + 435, this.page.y - 16, 8, 'F2', [0.10, 0.13, 0.18])
     let y = this.page.y - row1
     REVENUE_SHARES.forEach((entry, index) => {
       const h = index === 0 ? row2 : row3
@@ -205,31 +205,31 @@ class ContractLayout {
   signatureBlock(input: SignedContractPdfInput) {
     this.ensure(250)
     this.page.y -= 8
-    this.text('11. EXECUTION RECORD', LEFT, this.page.y, 10.1, 'F2', [0.055, 0.075, 0.12])
+    this.text('SIGNATURE & EXECUTION RECORD', LEFT, this.page.y, 10.1, 'F2', [0.055, 0.075, 0.12])
     this.page.y -= 23
     const x1 = LEFT, x2 = 304, w = 239, top = this.page.y, bottom = top - 202
-    this.rect(x1, bottom, w, 202, [0.97, 0.97, 0.97])
-    this.rect(x2, bottom, w, 202, [0.97, 0.97, 0.97])
-    this.rect(x1, top - 30, w, 30, [0.055, 0.075, 0.12])
-    this.rect(x2, top - 30, w, 30, [0.055, 0.075, 0.12])
-    this.text('FOR RIENGRADIO (HOST)', x1 + 12, top - 19, 8.2, 'F2', [1, 1, 1])
-    this.text('FOR BOOMGANG (ARTIST / LABEL)', x2 + 12, top - 19, 7.8, 'F2', [1, 1, 1])
+    this.rect(x1, bottom, w, 202, [0.98, 0.985, 0.99])
+    this.rect(x2, bottom, w, 202, [0.98, 0.985, 0.99])
+    this.rect(x1, top - 30, w, 30, [0.94, 0.95, 0.97])
+    this.rect(x2, top - 30, w, 30, [0.94, 0.95, 0.97])
+    this.text('FOR RIENGRADIO (HOST)', x1 + 12, top - 19, 8.2, 'F2', [0.10, 0.13, 0.18])
+    this.text('FOR BOOMGANG (ARTIST / LABEL)', x2 + 12, top - 19, 7.8, 'F2', [0.10, 0.13, 0.18])
 
     let y1 = top - 52
-    this.text('Authorised representative', x1 + 12, y1, 7.2, 'F1', [0.45, 0.47, 0.52]); y1 -= 16
+    this.text('Authorised representative', x1 + 12, y1, 7.2, 'F1', [0.42, 0.45, 0.50]); y1 -= 16
     this.text(HOST_REPRESENTATIVE, x1 + 12, y1, 11, 'F2', [0.08, 0.10, 0.14]); y1 -= 16
     this.text(HOST_REPRESENTATIVE_TITLE, x1 + 12, y1, 9.1, 'F1'); y1 -= 15
     this.text(HOST_NAME, x1 + 12, y1, 9.1, 'F2'); y1 -= 19
-    this.text('Issued on', x1 + 12, y1, 7, 'F1', [0.45, 0.47, 0.52]); y1 -= 12
+    this.text('Issued on', x1 + 12, y1, 7, 'F1', [0.42, 0.45, 0.50]); y1 -= 12
     const issuedLines = wrapText(input.hostIssuedAt, w - 24, 8.2, true)
     issuedLines.slice(0, 2).forEach(line => { this.text(line, x1 + 12, y1, 8.2, 'F2'); y1 -= 11 })
     y1 -= 5
     const leftNote = wrapText('Host acceptance is recorded by issuing this Agreement through its official signing link. No separate Host signature is requested.', w - 24, 7.5)
-    leftNote.forEach(line => { this.text(line, x1 + 12, y1, 7.5, 'F1', [0.34, 0.37, 0.42]); y1 -= 11 })
+    leftNote.forEach(line => { this.text(line, x1 + 12, y1, 7.5, 'F1', [0.30, 0.33, 0.38]); y1 -= 11 })
 
     let y2 = top - 52
     const addField = (label: string, value: string) => {
-      this.text(label, x2 + 12, y2, 7, 'F1', [0.45, 0.47, 0.52]); y2 -= 12
+      this.text(label, x2 + 12, y2, 7, 'F1', [0.42, 0.45, 0.50]); y2 -= 12
       const lines = wrapText(value, w - 24, 8.5, true)
       lines.slice(0, 2).forEach(line => { this.text(line, x2 + 12, y2, 8.5, 'F2'); y2 -= 11 })
       y2 -= 3
@@ -257,7 +257,7 @@ class ContractLayout {
       }
     }
     this.command('Q')
-    this.text('Electronic signature', x2 + 12, bottom + 11, 6.8, 'F1', [0.45, 0.47, 0.52])
+    this.text('Electronic signature', x2 + 12, bottom + 11, 6.8, 'F1', [0.42, 0.45, 0.50])
     this.page.y = bottom - 18
     this.paragraph(`Signed electronically by ${input.signerFullName} (${input.signerEmail}) on ${input.signedAt}. Signing record: ${input.invitationId}.`, { size: 7.2, color: [0.40, 0.43, 0.48], gap: 2 })
     this.paragraph('The Host representative details are prefilled. The Host confirms its acceptance by issuing this Agreement for electronic execution; BoomGang accepts by signing above.', { size: 7.2, color: [0.40, 0.43, 0.48], gap: 2 })
