@@ -138,7 +138,7 @@ class ContractLayout {
     this.page.y -= options.gap ?? 7
   }
 
-  sectiol(heading: string) {
+  section(heading: string) {
     this.ensure(29)
     this.page.y -= 4
     this.text(heading, LEFT, this.page.y, 10.1, 'F2', [0.055, 0.075, 0.12])
