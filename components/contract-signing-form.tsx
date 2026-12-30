@@ -121,7 +121,7 @@ export default function ContractSigningForm({ token, status, expiresAt }: Props)
     setBusy(true)
     setError('')
     try {
-      const response = await fetch('/api/contract/download?token=' + encodeURIComponent(token), { cache: 'no-store' })
+      const response = await fetch('/api/contract-download?token=' + encodeURIComponent(token), { cache: 'no-store' })
       if (!response.ok) {
         const body = await response.json().catch(() => null) as { error?: string } | null
         throw new Error(body?.error || 'The signed agreement could not be downloaded.')
@@ -142,7 +142,7 @@ export default function ContractSigningForm({ token, status, expiresAt }: Props)
     setBusy(true)
     setError('')
     try {
-      const response = await fetch('/api/contract/sign', {
+      const response = await fetch('/api/contract-sign', {
         method: 'POST',
         headers: { 'Content-Type': 'application/json' },
         cache: 'no-store',
