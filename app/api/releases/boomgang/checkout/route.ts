@@ -34,7 +34,7 @@ function normalizeMpesaPhone(value: string) {
   return ''
 }
 
-type CurrentRelease = { published?: boolean; title?: string; audioKey?: string }
+type CurrentRelease = { published?: boolean; title?: string; audioKey?: string; testMode?: boolean }
 
 export async function POST(request: NextRequest) {
   let orderId = ''
@@ -57,6 +57,9 @@ export async function POST(request: NextRequest) {
 
     const releaseResponse = await radioBackendFetch('/boomgang/admin/current')
     const release = await releaseResponse.json().catch(() => null) as CurrentRelease | null
+    if (releaseResponse.ok && release?.testMode === true) {
+      return NextResponse.json({ error: 'This is a temporary upload test. The song is not available for purchase.' }, { status: 409 })
+    }
     if (!releaseResponse.ok || !release?.published || !release.title || !release.audioKey || !AUDIO_KEY.test(release.audioKey)) {
       return NextResponse.json({ error: 'The song is not available for purchase yet. Please check back soon.' }, { status: 409 })
     }
