@@ -23,14 +23,14 @@ const REFERENCE = /^RIENG-[A-Za-z0-9-]{20,100}$/
 export default async function BoomGangConfirmationPage({ searchParams }: PageProps) {
   const { order = '', reference = '', status = '' } = await searchParams
 
-  // Old confirmation links still work, but immediately pass through the
-  // browser-bound claim endpoint before showing a playback page.
+  // Old confirmation links still work, but pass through the browser-bound
+  // claim endpoint before a playback page is rendered.
   if (!order && reference && REFERENCE.test(reference) && !['pending', 'verify-error'].includes(status)) {
     redirect(`/api/releases/boomgang/claim?reference=${encodeURIComponent(reference)}`)
   }
 
   let state: 'invalid' | 'pending' | 'failed' | 'paid' | 'expired' = 'invalid'
-  let message = 'This purchase is tied to the browser that started checkout. Open the payment confirmation on that same browser.'
+  let message = 'This purchase is tied to the browser that started checkout. Open the confirmation on that same browser.'
   let songTitle = ''
   let buyerName = ''
   let expiresAt = ''
@@ -119,7 +119,7 @@ export default async function BoomGangConfirmationPage({ searchParams }: PagePro
               </>
             )}
 
-            {state === 'expired' && <p className="mt-7 rounded-xl border border-amber-500/25 bg-amber-500/10 p-4 text-sm text-amber-100">Your access has expired. Paying again is a separate purchase and will start a new 24-hour window.</p>}
+            {state === 'expired' && <p className="mt-7 rounded-xl border border-amber-500/25 bg-amber-500/10 p-4 text-sm text-amber-100">Your access has expired. Paying again is a separate purchase and starts a new 24-hour window.</p>}
             {state !== 'paid' && <Link href="/" className="mt-7 inline-flex rounded-xl bg-orange-500 px-5 py-3 text-sm font-bold text-black hover:bg-orange-400">Back to RIENG</Link>}
           </div>
         </div>
