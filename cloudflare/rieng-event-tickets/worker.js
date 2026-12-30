@@ -18,8 +18,8 @@ function authorized(request, secret) {
 
 const MEDIA_CORS = {
   "Access-Control-Allow-Origin": "*",
-  "Access-Control-Allow-Methods": "GET,POST,OPTIONS",
-  "Access-Control-Allow-Headers": "Content-Type,Authorization",
+  "Access-Control-Allow-Methods": "GET,HEAD,POST,OPTIONS",
+  "Access-Control-Allow-Headers": "Content-Type,Authorization,Range",
   "Access-Control-Max-Age": "86400"
 };
 function mediaJson(body, status = 200) {
@@ -49,25 +49,60 @@ async function validMediaToken(request, secret, kind) {
     return data.kind === kind && Number.isSafeInteger(data.exp) && data.exp > Date.now() && data.exp < Date.now() + 7 * 60 * 1000;
   } catch { return false; }
 }
+async function validPlaybackToken(request, secret) {
+  const token = request.headers.get("authorization")?.replace(/^Bearer\s+/i, "") || "";
+  const [payload, supplied, extra] = token.split(".");
+  if (!payload || !supplied || extra) return null;
+  if (await hmac(secret, payload) !== supplied) return null;
+  try {
+    const data = JSON.parse(new TextDecoder().decode(decodeBase64Url(payload)));
+    const validKey = typeof data.key === "string" && /^boomgang\/audio\/[0-9a-f-]{36}\.mp3$/.test(data.key);
+    const validExpiry = Number.isSafeInteger(data.exp) && data.exp > Date.now() && data.exp < Date.now() + 3 * 60 * 1000;
+    return data.kind === "playback" && validKey && validExpiry ? { key: data.key } : null;
+  } catch {
+    return null;
+  }
+}
+
 async function handleBoomGang(request, env, url) {
   if (url.pathname === "/boomgang/current" && request.method === "GET") {
     const object = await env.RADIO_ASSETS.get("boomgang/current.json");
     if (!object) return mediaJson({ published: false });
-    return new Response(object.body, {
-      headers: { "content-type": "application/json; charset=utf-8", "cache-control": "public, max-age=30, stale-while-revalidate=120", ...MEDIA_CORS }
+    let release;
+    try {
+      release = JSON.parse(await object.text());
+    } catch {
+      return mediaJson({ error: "Release manifest is unavailable." }, 503);
+    }
+    if (release?.published !== true) return mediaJson({ published: false });
+    return mediaJson({
+      published: true,
+      title: String(release.title || ""),
+      crew: "BoomGang Crew",
+      updatedAt: release.updatedAt || null
     });
   }
+
+  if (url.pathname === "/boomgang/admin/current" && request.method === "GET") {
+    if (!authorized(request, env.RADIO_BACKEND_TOKEN)) return mediaJson({ error: "Unauthorized." }, 401);
+    const object = await env.RADIO_ASSETS.get("boomgang/current.json");
+    if (!object) return mediaJson({ published: false });
+    return new Response(object.body, {
+      headers: { "content-type": "application/json; charset=utf-8", "cache-control": "private, no-store, max-age=0", ...MEDIA_CORS }
+    });
+  }
+
   if (url.pathname === "/boomgang/upload" && request.method === "POST") {
     const kind = url.searchParams.get("kind");
-    if (!["cover", "audio"].includes(kind) || !await validMediaToken(request, env.RADIO_BACKEND_TOKEN, kind))
-      return mediaJson({ error: "Unauthorized upload." }, 401);
+    if (kind !== "audio" || !await validMediaToken(request, env.RADIO_BACKEND_TOKEN, "audio")) {
+      return mediaJson({ error: "Unauthorized MP3 upload." }, 401);
+    }
     const type = request.headers.get("content-type") || "";
-    const max = kind === "cover" ? 10 * 1024 * 1024 : 100 * 1024 * 1024;
-    const allowed = kind === "cover" ? ["image/jpeg", "image/png", "image/webp"] : ["audio/mpeg"];
-    if (!allowed.includes(type)) return mediaJson({ error: "Unsupported file type." }, 415);
-    const extension = kind === "cover" ? ({ "image/jpeg": "jpg", "image/png": "png", "image/webp": "webp" }[type]) : "mp3";
-    const key = "boomgang/" + (kind === "cover" ? "cover." + extension : "song.mp3");
-    if (!request.body) return mediaJson({ error: "No file was received." }, 400);
+    const max = 100 * 1024 * 1024;
+    if (type !== "audio/mpeg") return mediaJson({ error: "Only MP3 audio files are accepted." }, 415);
+    if (!request.body) return mediaJson({ error: "No MP3 file was received." }, 400);
+
+    const key = "boomgang/audio/" + crypto.randomUUID() + ".mp3";
     let uploadedBytes = 0;
     const limitedBody = request.body.pipeThrough(new TransformStream({
       transform(chunk, controller) {
@@ -79,37 +114,100 @@ async function handleBoomGang(request, env, url) {
         controller.enqueue(chunk);
       }
     }));
+
     try {
       await env.RADIO_ASSETS.put(key, limitedBody, {
-        httpMetadata: { contentType: type, cacheControl: "public, max-age=31536000, immutable" }
+        httpMetadata: { contentType: "audio/mpeg", cacheControl: "private, no-store, max-age=0" }
       });
     } catch {
       await env.RADIO_ASSETS.delete(key);
-      return mediaJson({ error: "Upload failed or exceeded the size limit. Please retry with a smaller file." }, 413);
+      return mediaJson({ error: "MP3 upload failed or exceeded 100 MB. Please retry with a smaller file." }, 413);
     }
-    if (!uploadedBytes) return mediaJson({ error: "The uploaded file was empty." }, 400);
+    if (!uploadedBytes) {
+      await env.RADIO_ASSETS.delete(key);
+      return mediaJson({ error: "The uploaded MP3 was empty." }, 400);
+    }
     return mediaJson({ ok: true, key, size: uploadedBytes }, 201);
   }
+
   if (url.pathname === "/boomgang/publish" && request.method === "POST") {
-    if (!await validMediaToken(request, env.RADIO_BACKEND_TOKEN, "publish")) return mediaJson({ error: "Unauthorized." }, 401);
+    if (!await validMediaToken(request, env.RADIO_BACKEND_TOKEN, "publish")) {
+      return mediaJson({ error: "Unauthorized." }, 401);
+    }
     const body = await request.json().catch(() => null);
     const title = typeof body?.title === "string" ? body.title.trim() : "";
-    const coverKey = typeof body?.coverKey === "string" && /^boomgang\/cover\.(jpg|png|webp)$/.test(body.coverKey) ? body.coverKey : "";
-    if (!title || title.length > 120 || !coverKey) return mediaJson({ error: "Enter a song title and upload a cover photo." }, 400);
-    const audioKey = "boomgang/song.mp3";
-    if (!await env.RADIO_ASSETS.head(coverKey) || !await env.RADIO_ASSETS.head(audioKey))
-      return mediaJson({ error: "The cover photo and MP3 could not both be verified." }, 400);
+    const audioKey = typeof body?.audioKey === "string" && /^boomgang\/audio\/[0-9a-f-]{36}\.mp3$/.test(body.audioKey)
+      ? body.audioKey
+      : "";
+    if (!title || title.length > 120 || !audioKey) {
+      return mediaJson({ error: "Enter a song title and upload an MP3." }, 400);
+    }
+    const audioObject = await env.RADIO_ASSETS.head(audioKey);
+    if (!audioObject || audioObject.httpMetadata?.contentType !== "audio/mpeg") {
+      return mediaJson({ error: "The uploaded MP3 could not be verified." }, 400);
+    }
     const release = {
-      published: true, title, crew: "BoomGang Crew", coverKey, audioKey,
-      coverUrl: env.PUBLIC_R2_URL + "/" + coverKey,
-      audioUrl: env.PUBLIC_R2_URL + "/" + audioKey,
+      published: true,
+      title,
+      crew: "BoomGang Crew",
+      audioKey,
       updatedAt: new Date().toISOString()
     };
     await env.RADIO_ASSETS.put("boomgang/current.json", JSON.stringify(release), {
-      httpMetadata: { contentType: "application/json", cacheControl: "public, max-age=30" }
+      httpMetadata: { contentType: "application/json", cacheControl: "private, no-store, max-age=0" }
     });
-    return mediaJson({ ok: true, release });
+    return mediaJson({ ok: true, release: { published: true, title, crew: "BoomGang Crew", updatedAt: release.updatedAt } });
   }
+
+  if (url.pathname === "/boomgang/playback" && (request.method === "GET" || request.method === "HEAD")) {
+    const access = await validPlaybackToken(request, env.RADIO_BACKEND_TOKEN);
+    if (!access) return mediaJson({ error: "Playback token is invalid or expired." }, 401);
+
+    const headers = new Headers({
+      "content-type": "audio/mpeg",
+      "cache-control": "private, no-store, max-age=0",
+      "x-content-type-options": "nosniff",
+      "content-disposition": 'inline; filename="boomgang-release.mp3"',
+      "accept-ranges": "bytes",
+      ...MEDIA_CORS
+    });
+
+    if (request.method === "HEAD") {
+      const object = await env.RADIO_ASSETS.head(access.key);
+      if (!object) return mediaJson({ error: "The release MP3 was not found." }, 404);
+      headers.set("content-length", String(object.size));
+      if (object.httpEtag) headers.set("etag", object.httpEtag);
+      return new Response(null, { headers });
+    }
+
+    try {
+      const hasRange = Boolean(request.headers.get("range"));
+      const object = await env.RADIO_ASSETS.get(access.key, hasRange ? { range: request.headers } : undefined);
+      if (!object) return mediaJson({ error: "The release MP3 was not found." }, 404);
+      let status = 200;
+      if (hasRange && object.range && Number.isFinite(object.range.offset) && Number.isFinite(object.range.length)) {
+        const start = object.range.offset;
+        const length = object.range.length;
+        status = 206;
+        headers.set("content-range", "bytes " + start + "-" + (start + length - 1) + "/" + object.size);
+        headers.set("content-length", String(length));
+      } else {
+        headers.set("content-length", String(object.size));
+      }
+      if (object.httpEtag) headers.set("etag", object.httpEtag);
+      return new Response(object.body, { status, headers });
+    } catch (error) {
+      const message = error instanceof Error ? error.message : String(error);
+      if (message.includes("(10039)")) {
+        const object = await env.RADIO_ASSETS.head(access.key);
+        const rangeHeaders = new Headers({ ...MEDIA_CORS, "cache-control": "private, no-store", "content-range": "bytes */" + (object?.size || 0) });
+        return new Response(null, { status: 416, headers: rangeHeaders });
+      }
+      console.error("BoomGang playback failed:", message);
+      return mediaJson({ error: "The release MP3 could not be streamed." }, 503);
+    }
+  }
+
   return null;
 }
 
