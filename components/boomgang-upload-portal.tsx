@@ -67,7 +67,6 @@ export function BoomGangUploadPortal({ authenticated }: { authenticated: boolean
     <div className="mx-auto w-full max-w-2xl">
       <p className="text-xs font-bold uppercase tracking-[.28em] text-orange-400">RIENG RADIO · PRIVATE RELEASE PORTAL</p>
       <h1 className="mt-3 text-4xl font-black tracking-tight sm:text-5xl">BoomGang Crew<span className="text-orange-500">.</span></h1>
-      <p className="mt-3 max-w-xl text-sm leading-6 text-neutral-400">Upload the song title, official cover artwork and MP3. Once published, the new release replaces the current BoB/SWAT artwork on the public RIENG page.</p>
       {!signedIn ? <form onSubmit={login} className="mt-10 space-y-4 rounded-2xl border border-white/10 bg-white/[.04] p-6">
         <label className="block text-sm font-semibold" htmlFor="boomgang-password">Private access password</label>
         <input id="boomgang-password" type="password" autoComplete="current-password" value={password} onChange={e=>setPassword(e.target.value)} className="w-full rounded-lg border border-white/15 bg-black px-4 py-3 outline-none focus:border-orange-500" required />
