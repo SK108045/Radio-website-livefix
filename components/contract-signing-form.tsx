@@ -250,6 +250,6 @@ export default function ContractSigningForm({ token, status, expiresAt }: Props)
           </form>
         </section>
         <p className="mt-5 text-center text-xs text-slate-500">Confidential agreement · riengradio.co.ke · Private signing link</p>
-      </div></div>
+      </div>}</div>
   </main>
 }
