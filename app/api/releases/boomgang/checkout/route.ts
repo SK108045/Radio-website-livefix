@@ -1,5 +1,12 @@
 import { randomUUID } from 'node:crypto'
 import { NextRequest, NextResponse } from 'next/server'
+import {
+  BOOMGANG_BROWSER_COOKIE,
+  BOOMGANG_BROWSER_COOKIE_MAX_AGE,
+  createBoomGangSessionToken,
+  hashBoomGangSessionToken,
+  isBoomGangSessionToken,
+} from '@/lib/boomgang-access'
 import { adminDb, rateLimit } from '@/lib/supabase-admin'
 import { digest } from '@/lib/sales-security'
 import { paystackFetch, radioBackendFetch } from '@/lib/radio-backend'
@@ -54,6 +61,14 @@ export async function POST(request: NextRequest) {
       return NextResponse.json({ error: 'The song is not available for purchase yet. Please check back soon.' }, { status: 409 })
     }
 
+    // Reuse the browser identity across purchases so buying another song does
+    // not revoke a still-active entitlement for an earlier purchase.
+    const previousToken = request.cookies.get(BOOMGANG_BROWSER_COOKIE)?.value || ''
+    const browserToken = isBoomGangSessionToken(previousToken)
+      ? previousToken
+      : createBoomGangSessionToken()
+    const browserSessionHash = hashBoomGangSessionToken(browserToken)
+
     const reference = `RIENG-${randomUUID()}`
     const { data: order, error: orderError } = await adminDb().from('boomgang_song_orders').insert({
       buyer_name: buyerName,
@@ -65,6 +80,7 @@ export async function POST(request: NextRequest) {
       currency: 'KES',
       payment_status: 'pending',
       paystack_reference: reference,
+      browser_session_hash: browserSessionHash,
     }).select('id').single()
 
     if (orderError || !order) throw new Error('Your song order could not be created.')
@@ -101,11 +117,19 @@ export async function POST(request: NextRequest) {
       return NextResponse.json({ error: payload?.message || 'M-Pesa STK Push could not be started. Check the number and try again.' }, { status: 502 })
     }
 
-    return NextResponse.json({
+    const result = NextResponse.json({
       reference,
       status: payload.data.status || 'pay_offline',
       displayText: payload.data.display_text || 'Check your phone and enter your M-Pesa PIN to complete payment.',
     }, { headers: { 'Cache-Control': 'no-store, private' } })
+    result.cookies.set(BOOMGANG_BROWSER_COOKIE, browserToken, {
+      httpOnly: true,
+      secure: process.env.NODE_ENV === 'production',
+      sameSite: 'strict',
+      path: '/',
+      maxAge: BOOMGANG_BROWSER_COOKIE_MAX_AGE,
+    })
+    return result
   } catch (error) {
     if (orderId) {
       await adminDb().from('boomgang_song_orders').update({ payment_status: 'failed' }).eq('id', orderId)

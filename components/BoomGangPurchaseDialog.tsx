@@ -28,7 +28,7 @@ export default function BoomGangPurchaseDialog({ open, onOpenChange }: {
       })
       const data = await response.json() as { reference?: string; error?: string }
       if (!response.ok || !data.reference) throw new Error(data.error || 'Could not start M-Pesa payment.')
-      window.location.assign('/releases/boomgang/confirmation?reference=' + encodeURIComponent(data.reference))
+      window.location.assign('/api/releases/boomgang/claim?reference=' + encodeURIComponent(data.reference))
     } catch (err) {
       setError(err instanceof Error ? err.message : 'Payment could not be started. Please try again.')
       setSubmitting(false)
