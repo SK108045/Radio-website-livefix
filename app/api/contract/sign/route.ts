@@ -72,7 +72,7 @@ export async function POST(request: NextRequest) {
   const { data: updated, error: updateError } = await db.from('rieng_contract_invitations').update({
     status: 'signed', signed_at: signedAtDate.toISOString(), signer_full_name: fullName, signer_capacity: capacity,
     signer_entity: entity, signer_email: email, signature_strokes: strokes,
-    consent_text_version: 'rieng-electronic-acceptance-v1', signing_ip_hash: ipHash,
+    consent_text_version: 'rieng-electronic-acceptance-v2', signing_ip_hash: ipHash,
     signing_user_agent: (request.headers.get('user-agent') || '').slice(0, 500),
     signed_pdf_path: path, signed_pdf_sha256: sha256,
   }).eq('id', invite.id).eq('status', 'issued').gt('expires_at', signedAtDate.toISOString()).select('id').maybeSingle()
