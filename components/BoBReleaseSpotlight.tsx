@@ -40,7 +40,7 @@ export default function BoBReleaseSpotlight() {
             <div className={styles.trackBlock}>
               <span className={styles.smallLabel}>Upcoming release</span>
               <p className={styles.trackName}>{release?.title || 'BoB'}<span className={styles.trackPeriod}>.</span></p>
-              <p className={styles.artists}>BOOMGANG <span>×</span> CREW</p>
+              <p className={styles.artists}>BoomGang Crew</p>
             </div>
 
             <p className={styles.description}>
