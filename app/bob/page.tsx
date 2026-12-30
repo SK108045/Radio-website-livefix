@@ -1,21 +1,31 @@
 'use client'
 
-import Image from 'next/image'
 import { useEffect, useRef, useState } from 'react'
 import { Check, Copy, Headphones, Share2, Ticket, LoaderCircle, Music2, Pause, Play } from 'lucide-react'
 import BoBPreorderDialog from '@/components/BoBPreorderDialog'
 
 type BackgroundTrack = { title: string; url: string }
+type Release = { published?: boolean; title?: string; coverUrl?: string; audioUrl?: string; crew?: string }
 
 export default function BobPreorderPage() {
   const [checkoutOpen, setCheckoutOpen] = useState(false)
   const [copied, setCopied] = useState(false)
   const [tracks, setTracks] = useState<BackgroundTrack[]>([])
+  const [release, setRelease] = useState<Release | null>(null)
   const [trackIndex, setTrackIndex] = useState(0)
   const [musicPlaying, setMusicPlaying] = useState(false)
   const [musicLoading, setMusicLoading] = useState(true)
   const [musicError, setMusicError] = useState('')
   const audioRef = useRef<HTMLAudioElement>(null)
+
+  useEffect(() => {
+    let cancelled = false
+    fetch('https://rieng-event-tickets.johnwakaba146.workers.dev/boomgang/current', { cache: 'no-store' })
+      .then(response => response.ok ? response.json() : null)
+      .then(data => { if (!cancelled && data?.published) setRelease(data) })
+      .catch(() => {})
+    return () => { cancelled = true }
+  }, [])
 
   useEffect(() => {
     let cancelled = false
@@ -93,8 +103,8 @@ export default function BobPreorderPage() {
     if (navigator.share) {
       try {
         await navigator.share({
-          title: 'BoB — SWAT × Unco Jing Jong | RIENG254',
-          text: 'Pre-order BoB for KSh 150. Pay securely with M-Pesa and get your unique confirmation code by SMS.',
+          title: 'BoB — BoomGang Crew | RIENG254',
+          text: 'Pre-order the BoomGang Crew release for KSh 150. Pay securely with M-Pesa and get your unique confirmation code by SMS.',
           url,
         })
         return
@@ -136,10 +146,10 @@ export default function BobPreorderPage() {
               <span className="h-2 w-2 rounded-full bg-orange-500 shadow-[0_0_18px_rgba(255,115,26,.8)]" />
               New music · Coming soon
             </p>
-            <h1 className="text-6xl font-black uppercase leading-[.86] tracking-[-.075em] sm:text-8xl">BoB<span className="text-orange-500">.</span></h1>
-            <p className="mt-5 text-lg font-black uppercase tracking-[.06em] sm:text-xl">SWAT <span className="text-orange-500">×</span> Unco Jing Jong</p>
+            <h1 className="text-6xl font-black uppercase leading-[.86] tracking-[-.075em] sm:text-8xl">{release?.title || 'BoB'}<span className="text-orange-500">.</span></h1>
+            <p className="mt-5 text-lg font-black uppercase tracking-[.06em] sm:text-xl">BoomGang Crew</p>
             <p className="mt-6 max-w-xl text-sm leading-7 text-neutral-300 sm:text-base">
-              Two voices. One new drop. Lock in your pre-order for BoB and be ready for the release.
+              BoomGang Crew is bringing the next RIENG drop. Lock in your pre-order and be ready for the release.
               Pay with M-Pesa STK Push and receive your unique confirmation code by SMS after payment is confirmed.
             </p>
 
@@ -156,6 +166,7 @@ export default function BobPreorderPage() {
               </button>
             </div>
 
+            {release?.audioUrl && <div className="mt-7 max-w-lg"><p className="mb-2 text-xs font-bold uppercase tracking-[.16em] text-orange-300">Listen to the track</p><audio controls preload="metadata" src={release.audioUrl} className="w-full" aria-label="Listen to the BoomGang Crew release" /></div>}
             <div className="mt-9 grid max-w-lg grid-cols-3 border-y border-white/10 py-4">
               <div><p className="text-[10px] font-bold uppercase tracking-[.16em] text-neutral-500">Price</p><p className="mt-1 text-sm font-extrabold">KSh 150</p></div>
               <div><p className="text-[10px] font-bold uppercase tracking-[.16em] text-neutral-500">Payment</p><p className="mt-1 text-sm font-extrabold">M-Pesa</p></div>
@@ -166,17 +177,11 @@ export default function BobPreorderPage() {
 
           <div className="order-1 mx-auto w-full max-w-sm md:order-2 md:max-w-none">
             <div className="relative rounded-sm bg-gradient-to-br from-orange-400 via-orange-950 to-orange-600 p-1.5 shadow-[0_24px_90px_rgba(255,90,0,.19)]">
-              <Image
-                src="/releases/bob-swat-unco-jing-jong.webp"
-                alt="BoB by SWAT and Unco Jing Jong — upcoming release"
-                width={1024}
-                height={1536}
-                priority
-                sizes="(max-width: 768px) 88vw, 42vw"
-                className="block h-auto w-full bg-[#100c09]"
-              />
+              {release?.coverUrl
+                ? <img src={release.coverUrl} alt="BoomGang Crew release cover art" className="block h-auto w-full bg-[#100c09]" />
+                : <div className="flex aspect-[2/3] w-full items-center justify-center bg-[#100c09] text-5xl font-black uppercase tracking-tight text-orange-500">BoomGang<br/>Crew.</div>}
             </div>
-            <p className="mt-4 text-center text-[10px] font-extrabold uppercase tracking-[.24em] text-neutral-500">RIENG254 presents · BoB</p>
+            <p className="mt-4 text-center text-[10px] font-extrabold uppercase tracking-[.24em] text-neutral-500">RIENG254 presents · BoomGang Crew</p>
           </div>
         </section>
 
@@ -191,7 +196,7 @@ export default function BobPreorderPage() {
           setMusicPlaying(false)
           setMusicError('Could not load the next track. Tap Play mix to try again.')
         }
-      }} aria-label="Swat and Metro Stunna background music mix" />
+      }} aria-label="RIENG background music mix" />
 
       <div className="fixed bottom-4 left-1/2 z-40 w-[calc(100%-2rem)] max-w-sm -translate-x-1/2 md:bottom-5 md:left-auto md:right-5 md:translate-x-0">
         <div className="flex items-center gap-3 rounded-xl border border-orange-500/30 bg-[#120d0a]/95 p-3 shadow-[0_12px_48px_rgba(0,0,0,.5)] backdrop-blur-xl">
