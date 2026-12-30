@@ -272,8 +272,10 @@ class ContractLayout {
 
     for (const section of CONTRACT_SECTIONS) {
       this.section(section.heading)
-      section.clauses.forEach(clause => this.clause(clause.label, clause.text))
-      if (section.heading.startsWith('2.')) this.revenueTable()
+      section.clauses.forEach(clause => {
+        this.clause(clause.label, clause.text)
+        if (clause.label === '2.3 Agreed split') this.revenueTable()
+      })
     }
     this.signatureBlock(input)
 
