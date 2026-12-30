@@ -143,7 +143,7 @@ export default function ContractSigningForm({ token, status, expiresAt }: Props)
     setError('')
     try {
       const response = await fetch('/api/contract/sign', {
-        methoi: 'POST',
+        method: 'POST',
         headers: { 'Content-Type': 'application/json' },
         cache: 'no-store',
         body: JSON.stringify({ token, signerFullName: name, signerCapacity: capacity, signerEntity: entity, signerEmail: email, signatureStrokes: signature, accepted }),
@@ -177,11 +177,11 @@ export default function ContractSigningForm({ token, status, expiresAt }: Props)
         <p className="mt-3 text-sm leading-6 text-slate-300">The final PDF should have downloaded automatically. You can download the signed copy again below.</p>
         <button type="button" onClick={downloadSigned} disabled={busy} className="mt-6 rounded-xl bg-orange-500 px-5 py-3 text-sm font-black text-black disabled:opacity-50">{busy ? 'Preparing PDF...' : 'Download signed PDF'}</button>
         {error && <p role="alert" className="mt-4 text-sm text-red-300">{error}</p>}
-      </section> : <>
+      </section> : <div className="space-y-8">
         <section className="overflow-hidden rounded-2xl border border-slate-200 bg-white text-slate-800 shadow-2xl">
           <div className="bg-[#101827] px-6 py-7 text-white sm:px-10">
             <p className="text-xs font-black uppercase tracking-[.22em] text-orange-400">Digital Music Hosting & Distribution</p>
-            <h1 className="mt-3 max-w-3 xl text-3xl font-black leading-tight sm:text-4xl">{CONTRACT_TITLE}</h1>
+            <h1 className="mt-3 max-w-3xl text-3xl font-black leading-tight sm:text-4xl">{CONTRACT_TITLE}</h1>
             <p className="mt-3 text-sm text-slate-300">Between RiengRadio and BoomGang · Effective when BoomGang signs</p>
           </div>
           <div className="space-y-7 px-6 py-7 sm:px-10 sm:py-10">
@@ -189,7 +189,7 @@ export default function ContractSigningForm({ token, status, expiresAt }: Props)
             <section>
               <h2 className="border-b border-slate-200 pb-2 text-sm font-black uppercase tracking-wider">Parties</h2>
               <div className="mt-4 grid gap-4 sm:grid-cols-2">
-                {CONTRACT_PARTIES.map((party, index) => <div key={party.name} className="rounded-xl border-slate-200 bg-slate-50 p-4">
+                {CONTRACT_PARTIES.map((party, index) => <div key={party.name} className="rounded-xl border border-slate-200 bg-slate-50 p-4">
                   <p className="text-xs font-black uppercase tracking-widest text-orange-600">{index === 0 ? 'Host' : 'Artist / Label'}</p>
                   <p className="mt-2 font-bold">{party.name}</p>
                   <p className="mt-2 text-sm leading-6 text-slate-600">{party.description}</p>
@@ -234,7 +234,7 @@ export default function ContractSigningForm({ token, status, expiresAt }: Props)
           {expiry && <p className="mt-3 text-xs text-slate-400">This private signing link expires: {expiry} (Nairobi time).</p>}
           <form onSubmit={submit} className="mt-7 space-y-5">
             <div className="grid gap-4 sm:grid-cols-2">
-              <label className="block text-sm font-semibold text-slate-200">Full legal name<input required minLength={2} maxLength={120} autoComplete="name" value={name} onChange={e => setName(e.target.value)} disabled={busy} className="mt-2 w-full rounded-xl border border-slate-600 bg[#0a101a] px-4 py-3 text-white outline-none focus:border-orange-400" /></label>
+              <label className="block text-sm font-semibold text-slate-200">Full legal name<input required minLength={2} maxLength={120} autoComplete="name" value={name} onChange={e => setName(e.target.value)} disabled={busy} className="mt-2 w-full rounded-xl border border-slate-600 bg-[#0a101a] px-4 py-3 text-white outline-none focus:border-orange-400" /></label>
               <label className="block text-sm font-semibold text-slate-200">Role / authority at BoomGang<input required minLength={2} maxLength={120} value={capacity} onChange={e => setCapacity(e.target.value)} disabled={busy} placeholder="e.g. Artist, Manager, Label Representative" className="mt-2 w-full rounded-xl border border-slate-600 bg-[#0a101a] px-4 py-3 text-white outline-none focus:border-orange-400" /></label>
               <label className="block text-sm font-semibold text-slate-200">Legal entity / act represented<input required minLength={2} maxLength={160} value={entity} onChange={e => setEntity(e.target.value)} disabled={busy} className="mt-2 w-full rounded-xl border border-slate-600 bg-[#0a101a] px-4 py-3 text-white outline-none focus:border-orange-400" /></label>
               <label className="block text-sm font-semibold text-slate-200">Email address<input required type="email" maxLength={254} autoComplete="email" value={email} onChange={e => setEmail(e.target.value)} disabled={busy} className="mt-2 w-full rounded-xl border border-slate-600 bg-[#0a101a] px-4 py-3 text-white outline-none focus:border-orange-400" /></label>
@@ -250,6 +250,6 @@ export default function ContractSigningForm({ token, status, expiresAt }: Props)
           </form>
         </section>
         <p className="mt-5 text-center text-xs text-slate-500">Confidential agreement · riengradio.co.ke · Private signing link</p>
-      </></div>
+      </div></div>
   </main>
 }
