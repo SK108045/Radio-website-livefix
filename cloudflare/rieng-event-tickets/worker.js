@@ -190,7 +190,7 @@ async function handleBoomGang(request, env, url) {
     const title = typeof body?.title === "string" ? body.title.trim() : "";
     const audioKey = typeof body?.audioKey === "string" ? body.audioKey : "";
     const testId = typeof body?.testId === "string" ? body.testId : "";
-    const match = /^boomgang\/test\/audio\/([0-9a-f-]{36})\\.mp3$/.exec(audioKey);
+    const match = /^boomgang\/test\/audio\/([0-9a-f-]{36})\.mp3$/.exec(audioKey);
     if (!title || title.length > 120 || !match || match[1] !== testId) {
       return mediaJson({ error: "Enter a valid test title and uploaded MP3." }, 400);
     }
@@ -256,7 +256,7 @@ async function handleBoomGang(request, env, url) {
     const body = await request.json().catch(() => null);
     const audioKey = typeof body?.audioKey === "string" ? body.audioKey : "";
     const testId = typeof body?.testId === "string" ? body.testId : "";
-    const match = /^boomgang\/test\/audio\/([0-9a-f-]{36})\\.mp3$/.exec(audioKey);
+    const match = /^boomgang\/test\/audio\/([0-9a-f-]{36})\.mp3$/.exec(audioKey);
     if (!match || match[1] !== testId) return mediaJson({ error: "Invalid test upload key." }, 400);
 
     let restoredPrevious = false;
