@@ -15,7 +15,7 @@ function sign(value: string, key: string) {
 }
 
 export function createUploadToken(kind: 'cover' | 'audio' | 'publish') {
-  const key = process.env.BOOMGANG_UPLOAD_SECRET
+  const key = process.env.RADIO_BACKEND_TOKEN
   if (!key || key.length < 32) throw new Error('BoomGang media upload is not configured.')
   const payload = Buffer.from(JSON.stringify({ kind, exp: Date.now() + 5 * 60 * 1000 })).toString('base64url')
   return payload + '.' + sign(payload, key)
