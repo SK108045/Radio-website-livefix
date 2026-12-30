@@ -1,10 +1,10 @@
 'use client'
 
 import { useEffect, useRef, useState } from 'react'
-import { Headphones, LoaderCircle, Play } from 'lucide-react'
+import { Headphones, Play } from 'lucide-react'
 
-export default function BoomGangPlayback({ reference, songTitle, expiresAt }: {
-  reference: string
+export default function BoomGangPlayback({ orderId, songTitle, expiresAt }: {
+  orderId: string
   songTitle: string
   expiresAt: string
 }) {
@@ -45,14 +45,14 @@ export default function BoomGangPlayback({ reference, songTitle, expiresAt }: {
           ref={audioRef}
           controls
           preload="none"
-          src={`/api/releases/boomgang/playback?reference=${encodeURIComponent(reference)}`}
+          src={`/api/releases/boomgang/playback?order=${encodeURIComponent(orderId)}`}
           className="mt-5 w-full"
           aria-label={`Play ${songTitle}`}
           onError={() => setError('Playback failed or your 24-hour access has expired. Refresh this page to check your access status.')}
         />
       )}
       {error && <p role="status" className="mt-3 text-xs text-amber-200">{error}</p>}
-      <p className="mt-4 text-xs leading-5 text-emerald-100/70">Listening access ends: <strong className="text-white">{expiryLabel} (Nairobi time)</strong>. The server checks the expiry on every stream request.</p>
+      <p className="mt-4 text-xs leading-5 text-emerald-100/70">Listening access ends: <strong className="text-white">{expiryLabel} (Nairobi time)</strong>. The server checks your browser session and expiry on every stream request.</p>
     </div>
   )
 }
