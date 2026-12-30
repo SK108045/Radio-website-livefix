@@ -15,6 +15,87 @@ function authorized(request, secret) {
   return mismatch === 0 && Boolean(secret);
 }
 
+
+const MEDIA_CORS = {
+  "Access-Control-Allow-Origin": "*",
+  "Access-Control-Allow-Methods": "GET,POST,OPTIONS",
+  "Access-Control-Allow-Headers": "Content-Type,Authorization",
+  "Access-Control-Max-Age": "86400"
+};
+function mediaJson(body, status = 200) {
+  return new Response(JSON.stringify(body), {
+    status,
+    headers: { "content-type": "application/json; charset=utf-8", "cache-control": "no-store", "x-content-type-options": "nosniff", ...MEDIA_CORS }
+  });
+}
+function base64Url(bytes) {
+  return btoa(String.fromCharCode(...new Uint8Array(bytes))).replace(/\\+/g, "-").replace(/\\//g, "_").replace(/=+$/, "");
+}
+function decodeBase64Url(value) {
+  return Uint8Array.from(atob(value.replace(/-/g, "+").replace(/_/g, "/")), char => char.charCodeAt(0));
+}
+async function hmac(secret, value) {
+  const key = await crypto.subtle.importKey("raw", new TextEncoder().encode(secret), { name: "HMAC", hash: "SHA-256" }, false, ["sign"]);
+  return base64Url(await crypto.subtle.sign("HMAC", key, new TextEncoder().encode(value)));
+}
+async function validMediaToken(request, secret, kind) {
+  const token = request.headers.get("authorization")?.replace(/^Bearer\\s+/i, "") || "";
+  const [payload, supplied, extra] = token.split(".");
+  if (!payload || !supplied || extra) return false;
+  if (await hmac(secret, payload) !== supplied) return false;
+  try {
+    const data = JSON.parse(new TextDecoder().decode(decodeBase64Url(payload)));
+    return data.kind === kind && Number.isSafeInteger(data.exp) && data.exp > Date.now() && data.exp < Date.now() + 7 * 60 * 1000;
+  } catch { return false; }
+}
+async function handleBoomGang(request, env, url) {
+  if (url.pathname === "/boomgang/current" && request.method === "GET") {
+    const object = await env.RADIO_ASSETS.get("boomgang/current.json");
+    if (!object) return mediaJson({ published: false });
+    return new Response(object.body, {
+      headers: { "content-type": "application/json; charset=utf-8", "cache-control": "public, max-age=30, stale-while-revalidate=120", ...MEDIA_CORS }
+    });
+  }
+  if (url.pathname === "/boomgang/upload" && request.method === "POST") {
+    const kind = url.searchParams.get("kind");
+    if (!["cover", "audio"].includes(kind) || !await validMediaToken(request, env.RADIO_BACKEND_TOKEN, kind))
+      return mediaJson({ error: "Unauthorized upload." }, 401);
+    const type = request.headers.get("content-type") || "";
+    const length = Number(request.headers.get("content-length") || "0");
+    const max = kind === "cover" ? 10 * 1024 * 1024 : 100 * 1024 * 1024;
+    if (!length || length > max) return mediaJson({ error: "File is empty or exceeds the size limit." }, 413);
+    const allowed = kind === "cover" ? ["image/jpeg", "image/png", "image/webp"] : ["audio/mpeg"];
+    if (!allowed.includes(type)) return mediaJson({ error: "Unsupported file type." }, 415);
+    const extension = kind === "cover" ? ({ "image/jpeg": "jpg", "image/png": "png", "image/webp": "webp" }[type]) : "mp3";
+    const key = "boomgang/" + (kind === "cover" ? "cover." + extension : "song.mp3");
+    await env.RADIO_ASSETS.put(key, request.body, {
+      httpMetadata: { contentType: type, cacheControl: "public, max-age=31536000, immutable" }
+    });
+    return mediaJson({ ok: true, key }, 201);
+  }
+  if (url.pathname === "/boomgang/publish" && request.method === "POST") {
+    if (!await validMediaToken(request, env.RADIO_BACKEND_TOKEN, "publish")) return mediaJson({ error: "Unauthorized." }, 401);
+    const body = await request.json().catch(() => null);
+    const title = typeof body?.title === "string" ? body.title.trim() : "";
+    const coverKey = typeof body?.coverKey === "string" && /^boomgang\\/cover\\.(jpg|png|webp)$/.test(body.coverKey) ? body.coverKey : "";
+    if (!title || title.length > 120 || !coverKey) return mediaJson({ error: "Enter a song title and upload a cover photo." }, 400);
+    const audioKey = "boomgang/song.mp3";
+    if (!await env.RADIO_ASSETS.head(coverKey) || !await env.RADIO_ASSETS.head(audioKey))
+      return mediaJson({ error: "The cover photo and MP3 could not both be verified." }, 400);
+    const release = {
+      published: true, title, crew: "BoomGang Crew", coverKey, audioKey,
+      coverUrl: env.PUBLIC_R2_URL + "/" + coverKey,
+      audioUrl: env.PUBLIC_R2_URL + "/" + audioKey,
+      updatedAt: new Date().toISOString()
+    };
+    await env.RADIO_ASSETS.put("boomgang/current.json", JSON.stringify(release), {
+      httpMetadata: { contentType: "application/json", cacheControl: "public, max-age=30" }
+    });
+    return mediaJson({ ok: true, release });
+  }
+  return null;
+}
+
 function validSvg(svg) {
   const lower = svg.toLowerCase();
   return lower.includes("<svg") && !lower.includes("<script") && !lower.includes("<foreignobject") &&
@@ -70,6 +151,12 @@ export default {
     const url = new URL(request.url);
     const file = url.pathname.split("/")[2] || "";
     const id = file.endsWith(".svg") ? file.slice(0, -4).toLowerCase() : "";
+
+    if (request.method === "OPTIONS" && url.pathname.startsWith("/boomgang/")) return new Response(null, { headers: MEDIA_CORS });
+    if (url.pathname.startsWith("/boomgang/")) {
+      const mediaResponse = await handleBoomGang(request, env, url);
+      if (mediaResponse) return mediaResponse;
+    }
 
     if (url.pathname === "/health" && request.method === "GET") {
       return json({
