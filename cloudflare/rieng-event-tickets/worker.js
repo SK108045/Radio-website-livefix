@@ -29,7 +29,7 @@ function mediaJson(body, status = 200) {
   });
 }
 function base64Url(bytes) {
-  return btoa(String.fromCharCode(...new Uint8Array(bytes))).replace(/\\+/g, "-").replace(/\\//g, "_").replace(/=+$/, "");
+  return btoa(String.fromCharCode(...new Uint8Array(bytes))).replace(/\+/g, "-").replace(/\//g, "_").replace(/=+$/, "");
 }
 function decodeBase64Url(value) {
   return Uint8Array.from(atob(value.replace(/-/g, "+").replace(/_/g, "/")), char => char.charCodeAt(0));
@@ -39,7 +39,7 @@ async function hmac(secret, value) {
   return base64Url(await crypto.subtle.sign("HMAC", key, new TextEncoder().encode(value)));
 }
 async function validMediaToken(request, secret, kind) {
-  const token = request.headers.get("authorization")?.replace(/^Bearer\\s+/i, "") || "";
+  const token = request.headers.get("authorization")?.replace(/^Bearer\s+/i, "") || "";
   const [payload, supplied, extra] = token.split(".");
   if (!payload || !supplied || extra) return false;
   if (await hmac(secret, payload) !== supplied) return false;
@@ -77,7 +77,7 @@ async function handleBoomGang(request, env, url) {
     if (!await validMediaToken(request, env.RADIO_BACKEND_TOKEN, "publish")) return mediaJson({ error: "Unauthorized." }, 401);
     const body = await request.json().catch(() => null);
     const title = typeof body?.title === "string" ? body.title.trim() : "";
-    const coverKey = typeof body?.coverKey === "string" && /^boomgang\\/cover\\.(jpg|png|webp)$/.test(body.coverKey) ? body.coverKey : "";
+    const coverKey = typeof body?.coverKey === "string" && /^boomgang\/cover\.(jpg|png|webp)$/.test(body.coverKey) ? body.coverKey : "";
     if (!title || title.length > 120 || !coverKey) return mediaJson({ error: "Enter a song title and upload a cover photo." }, 400);
     const audioKey = "boomgang/song.mp3";
     if (!await env.RADIO_ASSETS.head(coverKey) || !await env.RADIO_ASSETS.head(audioKey))
