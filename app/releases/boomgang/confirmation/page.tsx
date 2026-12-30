@@ -1,6 +1,12 @@
 import Link from 'next/link'
+import { redirect } from 'next/navigation'
+import { cookies } from 'next/headers'
 import { adminDb } from '@/lib/supabase-admin'
-import { paystackFetch } from '@/lib/radio-backend'
+import {
+  BOOMGANG_BROWSER_COOKIE,
+  hashBoomGangSessionToken,
+  isBoomGangSessionToken,
+} from '@/lib/boomgang-access'
 import BoomGangPlayback from '@/components/BoomGangPlayback'
 import { CheckCircle2, CircleAlert, LoaderCircle } from 'lucide-react'
 
@@ -8,101 +14,86 @@ export const dynamic = 'force-dynamic'
 export const runtime = 'nodejs'
 
 type PageProps = {
-  searchParams: Promise<{ reference?: string }>
+  searchParams: Promise<{ order?: string; reference?: string; status?: string }>
 }
 
-type VerifyPayload = {
-  status?: boolean
-  message?: string
-  data?: {
-    status?: string
-    reference?: string
-    currency?: string
-    amount?: number
-    metadata?: { boomgang_order_id?: string }
-  }
-}
+const ORDER_ID = /^[0-9a-f]{8}-[0-9a-f]{4}-[1-8][0-9a-f]{3}-[89ab][0-9a-f]{3}-[0-9a-f]{12}$/i
+const REFERENCE = /^RIENG-[A-Za-z0-9-]{20,100}$/
 
 export default async function BoomGangConfirmationPage({ searchParams }: PageProps) {
-  const { reference = '' } = await searchParams
+  const { order = '', reference = '', status = '' } = await searchParams
+
+  // Old confirmation links still work, but immediately pass through the
+  // browser-bound claim endpoint before showing a playback page.
+  if (!order && reference && REFERENCE.test(reference) && !['pending', 'verify-error'].includes(status)) {
+    redirect(`/api/releases/boomgang/claim?reference=${encodeURIComponent(reference)}`)
+  }
+
   let state: 'invalid' | 'pending' | 'failed' | 'paid' | 'expired' = 'invalid'
-  let message = 'The payment reference is missing or invalid.'
+  let message = 'This purchase is tied to the browser that started checkout. Open the payment confirmation on that same browser.'
   let songTitle = ''
   let buyerName = ''
   let expiresAt = ''
 
-  if (/^RIENG-[A-Za-z0-9-]{20,100}$/.test(reference)) {
-    try {
-      const db = adminDb()
-      const { data: order, error: orderError } = await db
-        .from('boomgang_song_orders')
-        .select('id,buyer_name,song_title,amount_ksh,payment_status,paystack_reference,access_expires_at')
-        .eq('paystack_reference', reference)
-        .maybeSingle()
+  if (status === 'pending' && REFERENCE.test(reference)) {
+    state = 'pending'
+    message = 'M-Pesa has not confirmed the payment yet. Approve the STK prompt on your phone. This page will check again automatically.'
+  } else if (status === 'verify-error' && REFERENCE.test(reference)) {
+    state = 'pending'
+    message = 'Paystack verification is temporarily unavailable. We are checking again; do not start a second payment.'
+  } else if (status === 'failed') {
+    state = 'failed'
+    message = 'Paystack reports that this payment did not complete. No MP3 access has been issued.'
+  } else if (status === 'expired') {
+    state = 'expired'
+    message = 'Your 24-hour listening window for this purchase has ended.'
+  } else if (status === 'session') {
+    state = 'invalid'
+    message = 'This payment was started in a different browser profile, or its browser session was cleared. Use the same browser that started checkout. Contact RIENG support if you were charged but cannot access the song.'
+  } else if (status === 'invalid') {
+    state = 'invalid'
+    message = 'The payment could not be matched to this browser session. Contact RIENG support if your M-Pesa payment was successful.'
+  } else if (ORDER_ID.test(order)) {
+    const browserToken = (await cookies()).get(BOOMGANG_BROWSER_COOKIE)?.value || ''
+    if (isBoomGangSessionToken(browserToken)) {
+      try {
+        const { data: purchase, error } = await adminDb()
+          .from('boomgang_song_orders')
+          .select('id,buyer_name,song_title,amount_ksh,payment_status,access_expires_at')
+          .eq('id', order)
+          .eq('browser_session_hash', hashBoomGangSessionToken(browserToken))
+          .maybeSingle()
 
-      if (orderError) throw new Error('Your song order could not be loaded. Please refresh this page.')
-      if (!order) throw new Error('No song order matches this payment reference.')
-
-      const response = await paystackFetch(`/transaction/verify/${encodeURIComponent(reference)}`)
-      const paymentPayload = await response.json().catch(() => null) as VerifyPayload | null
-      const payment = paymentPayload?.data
-
-      if (!response.ok || !paymentPayload?.status || !payment) {
-        throw new Error(paymentPayload?.message || 'Paystack verification is temporarily unavailable.')
-      }
-
-      const metadataOrderId = String(payment.metadata?.boomgang_order_id || '')
-      if (
-        payment.reference !== order.paystack_reference ||
-        payment.currency !== 'KES' ||
-        payment.amount !== order.amount_ksh * 100 ||
-        (metadataOrderId && metadataOrderId !== order.id)
-      ) {
-        throw new Error('The payment details do not match this song order. Please contact RIENG support.')
-      }
-
-      if (payment.status !== 'success') {
-        if (payment.status === 'failed' || payment.status === 'abandoned') {
-          await db.from('boomgang_song_orders').update({ payment_status: 'failed' }).eq('id', order.id).eq('payment_status', 'pending')
-          state = 'failed'
-          message = 'Paystack reports that this payment did not complete. No MP3 access has been issued.'
+        if (error) {
+          message = 'Your purchase could not be loaded. Refresh this page to try again.'
+        } else if (!purchase || purchase.payment_status !== 'paid') {
+          message = 'This order is not available to the current browser session.'
         } else {
-          state = 'pending'
-          message = 'M-Pesa has not confirmed the payment yet. Approve the STK prompt on your phone; this page checks again automatically.'
+          songTitle = purchase.song_title
+          buyerName = purchase.buyer_name
+          expiresAt = purchase.access_expires_at || ''
+          const expiry = new Date(expiresAt).getTime()
+          if (!Number.isFinite(expiry) || expiry <= Date.now()) {
+            state = 'expired'
+            message = 'Your 24-hour listening window for this purchase has ended. A refresh does not restart or extend it.'
+          } else {
+            state = 'paid'
+            message = 'Payment confirmed. Your 24-hour listening access is active in this browser.'
+          }
         }
-      } else {
-        const { data: confirmedData, error: confirmError } = await db.rpc('boomgang_song_confirm_order', {
-          p_order_id: order.id,
-          p_reference: reference,
-          p_amount_ksh: 150,
-        })
-        if (confirmError || !confirmedData) {
-          throw new Error('Payment is verified, but MP3 access could not yet be unlocked. Refresh this page or contact RIENG support.')
-        }
-        const confirmed = (Array.isArray(confirmedData) ? confirmedData[0] : confirmedData) as {
-          access_expires_at?: string
-          payment_status?: string
-        }
-        songTitle = order.song_title
-        buyerName = order.buyer_name
-        expiresAt = confirmed.access_expires_at || ''
-        if (confirmed.payment_status !== 'paid' || !expiresAt) {
-          throw new Error('Payment was confirmed, but the listening entitlement is incomplete. Contact RIENG support.')
-        }
-        state = new Date(expiresAt).getTime() > Date.now() ? 'paid' : 'expired'
-        message = state === 'paid'
-          ? 'Payment confirmed. Your 24-hour listening access is active.'
-          : 'Your 24-hour listening access for this purchase has ended.'
+      } catch {
+        message = 'Your purchase could not be loaded. Refresh this page to try again.'
       }
-    } catch (error) {
-      message = error instanceof Error ? error.message : 'Your payment could not be verified.'
-      state = 'invalid'
     }
   }
 
+  const retryUrl = REFERENCE.test(reference)
+    ? `/api/releases/boomgang/claim?reference=${encodeURIComponent(reference)}`
+    : ''
+
   return (
     <>
-      {state === 'pending' && <meta httpEquiv="refresh" content="5" />}
+      {state === 'pending' && retryUrl && <meta httpEquiv="refresh" content={`5;url=${retryUrl}`} />}
       <main className="min-h-screen bg-[#050505] px-4 py-12 text-white">
         <div className="mx-auto max-w-3xl">
           <Link href="/" className="text-xs font-bold uppercase tracking-[0.2em] text-white/40 hover:text-white">← RIENG RADIO</Link>
@@ -122,13 +113,13 @@ export default async function BoomGangConfirmationPage({ searchParams }: PagePro
                   <div><p className="text-xs uppercase tracking-wider text-white/35">Song</p><p className="mt-1 font-semibold">{songTitle}</p></div>
                   <div><p className="text-xs uppercase tracking-wider text-white/35">Name</p><p className="mt-1 font-semibold">{buyerName}</p></div>
                   <div><p className="text-xs uppercase tracking-wider text-white/35">Amount paid</p><p className="mt-1 font-semibold">KSh 150</p></div>
-                  <div><p className="text-xs uppercase tracking-wider text-white/35">Payment reference</p><p className="mt-1 break-all font-mono text-xs">{reference}</p></div>
+                  <div><p className="text-xs uppercase tracking-wider text-white/35">Listening period</p><p className="mt-1 font-semibold">24 hours from payment confirmation</p></div>
                 </div>
-                <BoomGangPlayback reference={reference} songTitle={songTitle} expiresAt={expiresAt} />
+                <BoomGangPlayback orderId={order} songTitle={songTitle} expiresAt={expiresAt} />
               </>
             )}
 
-            {state === 'expired' && <p className="mt-7 rounded-xl border border-amber-500/25 bg-amber-500/10 p-4 text-sm text-amber-100">This reference remains linked to the original payment. A refresh does not restart or extend the 24-hour period.</p>}
+            {state === 'expired' && <p className="mt-7 rounded-xl border border-amber-500/25 bg-amber-500/10 p-4 text-sm text-amber-100">Your access has expired. Paying again is a separate purchase and will start a new 24-hour window.</p>}
             {state !== 'paid' && <Link href="/" className="mt-7 inline-flex rounded-xl bg-orange-500 px-5 py-3 text-sm font-bold text-black hover:bg-orange-400">Back to RIENG</Link>}
           </div>
         </div>
