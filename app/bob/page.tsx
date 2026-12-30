@@ -105,7 +105,7 @@ export default function BobPreorderPage() {
       try {
         await navigator.share({
           title: (release?.title || 'BoomGang Crew') + ' | RIENG254',
-          text: '{release?.testMode ? 'A temporary RIENG upload test is visible on the public page. Purchases are disabled.' : 'Buy the BoomGang Crew MP3 for KSh 150 and get 24-hour listening access after M-Pesa payment confirmation.'}',
+          text: 'Check out the BoomGang Crew release on RIENG254.',
           url,
         })
         return
