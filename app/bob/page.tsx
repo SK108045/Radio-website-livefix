@@ -2,10 +2,11 @@
 
 import { useEffect, useRef, useState } from 'react'
 import { Check, Copy, Headphones, Share2, Ticket, LoaderCircle, Music2, Pause, Play } from 'lucide-react'
-import BoBPreorderDialog from '@/components/BoBPreorderDialog'
+import BoomGangPurchaseDialog from '@/components/BoomGangPurchaseDialog'
+import BoomGangPoster from '@/components/BoomGangPoster'
 
 type BackgroundTrack = { title: string; url: string }
-type Release = { published?: boolean; title?: string; coverUrl?: string; audioUrl?: string; crew?: string }
+type Release = { published?: boolean; title?: string; crew?: string }
 
 export default function BobPreorderPage() {
   const [checkoutOpen, setCheckoutOpen] = useState(false)
@@ -103,8 +104,8 @@ export default function BobPreorderPage() {
     if (navigator.share) {
       try {
         await navigator.share({
-          title: 'BoB — BoomGang Crew | RIENG254',
-          text: 'Pre-order the BoomGang Crew release for KSh 150. Pay securely with M-Pesa and get your unique confirmation code by SMS.',
+          title: (release?.title || 'BoomGang Crew') + ' | RIENG254',
+          text: 'Buy the BoomGang Crew MP3 for KSh 150 and get 24-hour listening access after M-Pesa payment confirmation.',
           url,
         })
         return
@@ -117,7 +118,7 @@ export default function BobPreorderPage() {
       setCopied(true)
       window.setTimeout(() => setCopied(false), 2200)
     } catch {
-      window.prompt('Copy this BoB pre-order link:', url)
+      window.prompt('Copy this BoomGang release link:', url)
     }
   }
 
@@ -127,7 +128,7 @@ export default function BobPreorderPage() {
       setCopied(true)
       window.setTimeout(() => setCopied(false), 2200)
     } catch {
-      window.prompt('Copy this BoB pre-order link:', window.location.href)
+      window.prompt('Copy this BoomGang release link:', window.location.href)
     }
   }
 
@@ -146,16 +147,15 @@ export default function BobPreorderPage() {
               <span className="h-2 w-2 rounded-full bg-orange-500 shadow-[0_0_18px_rgba(255,115,26,.8)]" />
               New music · Coming soon
             </p>
-            <h1 className="text-6xl font-black uppercase leading-[.86] tracking-[-.075em] sm:text-8xl">{release?.title || 'BoB'}<span className="text-orange-500">.</span></h1>
+            <h1 className="text-6xl font-black uppercase leading-[.86] tracking-[-.075em] sm:text-8xl">{release?.title || 'Song title coming soon'}<span className="text-orange-500">.</span></h1>
             <p className="mt-5 text-lg font-black uppercase tracking-[.06em] sm:text-xl">BoomGang Crew</p>
             <p className="mt-6 max-w-xl text-sm leading-7 text-neutral-300 sm:text-base">
-              BoomGang Crew is bringing the next RIENG drop. Lock in your pre-order and be ready for the release.
-              Pay with M-Pesa STK Push and receive your unique confirmation code by SMS after payment is confirmed.
+              Get the official BoomGang Crew MP3 for KSh 150. Pay with M-Pesa and unlock 24-hour listening access once Paystack confirms your payment.
             </p>
 
             <div className="mt-8 flex flex-wrap items-center gap-3">
-              <button onClick={() => setCheckoutOpen(true)} className="inline-flex min-h-14 items-center justify-center gap-3 rounded-md bg-orange-500 px-6 py-4 text-sm font-black text-[#190b03] transition hover:bg-orange-300 focus-visible:outline focus-visible:outline-2 focus-visible:outline-offset-4 focus-visible:outline-orange-300">
-                <Ticket size={19} aria-hidden="true" /> Pre-Order Now · KSh 150
+              <button onClick={() => setCheckoutOpen(true)} disabled={!release?.published} className="inline-flex min-h-14 items-center justify-center gap-3 rounded-md bg-orange-500 px-6 py-4 text-sm font-black text-[#190b03] transition hover:bg-orange-300 disabled:cursor-not-allowed disabled:opacity-50 focus-visible:outline focus-visible:outline-2 focus-visible:outline-offset-4 focus-visible:outline-orange-300">
+                <Ticket size={19} aria-hidden="true" /> {release?.published ? 'Buy MP3 · KSh 150' : 'Song coming soon'}
               </button>
               <button onClick={sharePage} className="inline-flex min-h-14 items-center justify-center gap-2 rounded-md border border-white/20 px-5 py-4 text-sm font-bold transition hover:border-orange-400/60 hover:bg-white/5 focus-visible:outline focus-visible:outline-2 focus-visible:outline-offset-4 focus-visible:outline-orange-300">
                 <Share2 size={17} aria-hidden="true" /> Share
@@ -166,20 +166,17 @@ export default function BobPreorderPage() {
               </button>
             </div>
 
-            {release?.audioUrl && <div className="mt-7 max-w-lg"><p className="mb-2 text-xs font-bold uppercase tracking-[.16em] text-orange-300">Listen to the track</p><audio controls preload="metadata" src={release.audioUrl} className="w-full" aria-label="Listen to the BoomGang Crew release" /></div>}
             <div className="mt-9 grid max-w-lg grid-cols-3 border-y border-white/10 py-4">
               <div><p className="text-[10px] font-bold uppercase tracking-[.16em] text-neutral-500">Price</p><p className="mt-1 text-sm font-extrabold">KSh 150</p></div>
               <div><p className="text-[10px] font-bold uppercase tracking-[.16em] text-neutral-500">Payment</p><p className="mt-1 text-sm font-extrabold">M-Pesa</p></div>
-              <div><p className="text-[10px] font-bold uppercase tracking-[.16em] text-neutral-500">Confirmation</p><p className="mt-1 text-sm font-extrabold">SMS code</p></div>
+              <div><p className="text-[10px] font-bold uppercase tracking-[.16em] text-neutral-500">Access</p><p className="mt-1 text-sm font-extrabold">24 hours</p></div>
             </div>
             <p className="mt-5 text-[10px] font-bold uppercase tracking-[.2em] text-neutral-600"><Headphones className="mr-2 inline-block" size={14} aria-hidden="true" /> Music · Culture · Kenya</p>
           </div>
 
           <div className="order-1 mx-auto w-full max-w-sm md:order-2 md:max-w-none">
             <div className="relative rounded-sm bg-gradient-to-br from-orange-400 via-orange-950 to-orange-600 p-1.5 shadow-[0_24px_90px_rgba(255,90,0,.19)]">
-              {release?.coverUrl
-                ? <img src={release.coverUrl} alt="BoomGang Crew release cover art" className="block h-auto w-full bg-[#100c09]" />
-                : <div className="flex aspect-[2/3] w-full items-center justify-center bg-[#100c09] text-5xl font-black uppercase tracking-tight text-orange-500">BoomGang<br/>Crew.</div>}
+              <BoomGangPoster />
             </div>
             <p className="mt-4 text-center text-[10px] font-extrabold uppercase tracking-[.24em] text-neutral-500">RIENG254 presents · BoomGang Crew</p>
           </div>
@@ -224,7 +221,7 @@ export default function BobPreorderPage() {
         </div>
       </div>
 
-      <BoBPreorderDialog open={checkoutOpen} onOpenChange={setCheckoutOpen} />
+      <BoomGangPurchaseDialog open={checkoutOpen} onOpenChange={setCheckoutOpen} />
     </main>
   )
 }
