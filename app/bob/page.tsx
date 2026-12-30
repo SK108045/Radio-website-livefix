@@ -6,7 +6,7 @@ import BoomGangPurchaseDialog from '@/components/BoomGangPurchaseDialog'
 import BoomGangPoster from '@/components/BoomGangPoster'
 
 type BackgroundTrack = { title: string; url: string }
-type Release = { published?: boolean; title?: string; crew?: string }
+type Release = { published?: boolean; title?: string; crew?: string; testMode?: boolean }
 
 export default function BobPreorderPage() {
   const [checkoutOpen, setCheckoutOpen] = useState(false)
@@ -105,7 +105,7 @@ export default function BobPreorderPage() {
       try {
         await navigator.share({
           title: (release?.title || 'BoomGang Crew') + ' | RIENG254',
-          text: 'Buy the BoomGang Crew MP3 for KSh 150 and get 24-hour listening access after M-Pesa payment confirmation.',
+          text: '{release?.testMode ? 'A temporary RIENG upload test is visible on the public page. Purchases are disabled.' : 'Buy the BoomGang Crew MP3 for KSh 150 and get 24-hour listening access after M-Pesa payment confirmation.'}',
           url,
         })
         return
@@ -150,12 +150,15 @@ export default function BobPreorderPage() {
             <h1 className="text-6xl font-black uppercase leading-[.86] tracking-[-.075em] sm:text-8xl">{release?.title || 'Song title coming soon'}<span className="text-orange-500">.</span></h1>
             <p className="mt-5 text-lg font-black uppercase tracking-[.06em] sm:text-xl">BoomGang Crew</p>
             <p className="mt-6 max-w-xl text-sm leading-7 text-neutral-300 sm:text-base">
-              Get the official BoomGang Crew MP3 for KSh 150. Pay with M-Pesa and unlock 24-hour listening access once Paystack confirms your payment.
+              {release?.testMode
+                ? 'This is a temporary RIENG upload test. The song title is being checked on the public frontend; purchases are disabled until the official release is published.'
+                : 'Get the official BoomGang Crew MP3 for KSh 150. Pay with M-Pesa and unlock 24-hour listening access once Paystack confirms your payment.'}
             </p>
+            {release?.testMode && <p className="mt-4 inline-flex rounded-full border border-amber-400/40 bg-amber-400/10 px-3 py-1.5 text-[10px] font-black uppercase tracking-[.16em] text-amber-200">Test upload · Not for sale</p>}
 
             <div className="mt-8 flex flex-wrap items-center gap-3">
-              <button onClick={() => setCheckoutOpen(true)} disabled={!release?.published} className="inline-flex min-h-14 items-center justify-center gap-3 rounded-md bg-orange-500 px-6 py-4 text-sm font-black text-[#190b03] transition hover:bg-orange-300 disabled:cursor-not-allowed disabled:opacity-50 focus-visible:outline focus-visible:outline-2 focus-visible:outline-offset-4 focus-visible:outline-orange-300">
-                <Ticket size={19} aria-hidden="true" /> {release?.published ? 'Buy MP3 · KSh 150' : 'Song coming soon'}
+              <button onClick={() => setCheckoutOpen(true)} disabled={!release?.published || release?.testMode} className="inline-flex min-h-14 items-center justify-center gap-3 rounded-md bg-orange-500 px-6 py-4 text-sm font-black text-[#190b03] transition hover:bg-orange-300 disabled:cursor-not-allowed disabled:opacity-50 focus-visible:outline focus-visible:outline-2 focus-visible:outline-offset-4 focus-visible:outline-orange-300">
+                <Ticket size={19} aria-hidden="true" /> {release?.testMode ? 'Test upload · Not for sale' : release?.published ? 'Buy MP3 · KSh 150' : 'Song coming soon'}
               </button>
               <button onClick={sharePage} className="inline-flex min-h-14 items-center justify-center gap-2 rounded-md border border-white/20 px-5 py-4 text-sm font-bold transition hover:border-orange-400/60 hover:bg-white/5 focus-visible:outline focus-visible:outline-2 focus-visible:outline-offset-4 focus-visible:outline-orange-300">
                 <Share2 size={17} aria-hidden="true" /> Share
