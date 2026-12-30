@@ -27,7 +27,7 @@ function signedPayload(data: Record<string, unknown>, ttlMs: number) {
   return payload + '.' + sign(payload, key)
 }
 
-export function createUploadToken(kind: 'audio' | 'publish') {
+export function createUploadToken(kind: 'audio' | 'publish' | 'test-audio') {
   return signedPayload({ kind }, 5 * 60 * 1000)
 }
 
