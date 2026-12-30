@@ -101,7 +101,7 @@ function SignaturePad({ value, onChange, disabled }: {
     </div>
     <div className="mt-2 flex items-center justify-between gap-3">
       <span className="text-xs text-slate-400">{value.length ? 'Signature captured.' : 'Sign with your finger, mouse or stylus.'}</span>
-      <button type="button" onClick={clear} disabled={disabled || !value.length} className="rounded-lg border border-slate-600 px-3 py-1.5 text-xs font-semibold text-slate-200 disabled:opacity-40">Clear signature</button>
+      <button type="button" onClick={clear} disabled={disabled || !value.length} className="rounded-lg border border-slate-300 px-3 py-1.5 text-xs font-semibold text-slate-600 disabled:opacity-40">Clear signature</button>
     </div>
   </div>
 }
@@ -161,28 +161,28 @@ export default function ContractSigningForm({ token, status, expiresAt }: Props)
 
   const expiry = expiresAt ? new Date(expiresAt).toLocaleString('en-KE', { timeZone: 'Africa/Nairobi', dateStyle: 'medium', timeStyle: 'short' }) : ''
 
-  return <main className="min-h-screen bg-[#080b12] px-4 py-8 text-white sm:px-6 sm:py-12">
+  return <main className="min-h-screen bg-[#f4f5f7] px-4 py-8 text-slate-900 sm:px-6 sm:py-12">
     <div className="mx-auto max-w-5xl">
-      <header className="mb-8 border-b border-white/10 pb-6">
-        <p className="text-xs font-black uppercase tracking-[.24em] text-orange-400">RIENG RADIO · CONTRACTS</p>
-        <p className="mt-1 text-sm text-slate-400">Digital Music Hosting & Distribution</p>
+      <header className="mb-8 border-b border-slate-200 pb-6">
+        <p className="text-xs font-black uppercase tracking-[.24em] text-orange-700">RIENG RADIO · CONTRACTS</p>
+        <p className="mt-1 text-sm text-slate-600">Digital Music Hosting & Distribution</p>
       </header>
 
-      {status === 'expired' || status === 'invalid' ? <section className="rounded-2xl border border-red-400/20 bg-[#111723] p-7 sm:p-10">
-        <h1 className="text-2xl font-black">This signing link is unavailable</h1>
-        <p className="mt-3 text-sm leading-6 text-slate-300">The link may have expired, been revoked or already been used. Contact RiengRadio to request a valid signing link.</p>
-      </section> : done ? <section className="rounded-2xl border border-emerald-400/20 bg-[#111723] p-7 sm:p-10">
-        <p className="text-xs font-black uppercase tracking-[.2em] text-emerald-300">Agreement signed</p>
-        <h1 className="mt-3 text-3xl font-black">Your signed agreement is ready.</h1>
-        <p className="mt-3 text-sm leading-6 text-slate-300">The final PDF should have downloaded automatically. You can download the signed copy again below.</p>
+      {status === 'expired' || status === 'invalid' ? <section className="rounded-2xl border border-red-200 bg-white p-7 shadow-sm sm:p-10">
+        <h1 className="text-2xl font-black text-slate-900">This signing link is unavailable</h1>
+        <p className="mt-3 text-sm leading-6 text-slate-600">The link may have expired, been revoked or already been used. Contact RiengRadio to request a valid signing link.</p>
+      </section> : done ? <section className="rounded-2xl border border-emerald-200 bg-white p-7 shadow-sm sm:p-10">
+        <p className="text-xs font-black uppercase tracking-[.2em] text-emerald-700">Agreement signed</p>
+        <h1 className="mt-3 text-3xl font-black text-slate-900">Your signed agreement is ready.</h1>
+        <p className="mt-3 text-sm leading-6 text-slate-600">The final PDF should have downloaded automatically. You can download the signed copy again below.</p>
         <button type="button" onClick={downloadSigned} disabled={busy} className="mt-6 rounded-xl bg-orange-500 px-5 py-3 text-sm font-black text-black disabled:opacity-50">{busy ? 'Preparing PDF...' : 'Download signed PDF'}</button>
         {error && <p role="alert" className="mt-4 text-sm text-red-300">{error}</p>}
       </section> : <div className="space-y-8">
-        <section className="overflow-hidden rounded-2xl border border-slate-200 bg-white text-slate-800 shadow-2xl">
-          <div className="bg-[#101827] px-6 py-7 text-white sm:px-10">
-            <p className="text-xs font-black uppercase tracking-[.22em] text-orange-400">Digital Music Hosting & Distribution</p>
+        <section className="overflow-hidden rounded-2xl border border-slate-200 bg-white text-slate-800 shadow-sm">
+          <div className="border-b border-slate-200 bg-white px-6 py-7 text-slate-900 sm:px-10">
+            <p className="text-xs font-black uppercase tracking-[.22em] text-orange-700">Digital Music Hosting & Distribution</p>
             <h1 className="mt-3 max-w-3xl text-3xl font-black leading-tight sm:text-4xl">{CONTRACT_TITLE}</h1>
-            <p className="mt-3 text-sm text-slate-300">Between RiengRadio and BoomGang · Effective when BoomGang signs</p>
+            <p className="mt-3 text-sm text-slate-600">Between RiengRadio and BoomGang · Effective when BoomGang signs</p>
           </div>
           <div className="space-y-7 px-6 py-7 sm:px-10 sm:py-10">
             <p className="text-sm leading-7 text-slate-700">{CONTRACT_OPENING}</p>
@@ -204,7 +204,7 @@ export default function ContractSigningForm({ token, status, expiresAt }: Props)
                   <p className="mt-1 text-sm leading-6 text-slate-700">{clause.text}</p>
                   {clause.label === '2.3 Agreed split' && <div className="mt-3 overflow-hidden rounded-lg border border-slate-200">
                     <table className="w-full text-left text-sm">
-                      <thead className="bg-[#101827] text-white"><tr><th className="px-3 py-2">Party</th><th className="px-3 py-2">Role</th><th className="px-3 py-2 text-right">Share</th></tr></thead>
+                      <thead className="bg-slate-100 text-slate-900"><tr><th className="px-3 py-2">Party</th><th className="px-3 py-2">Role</th><th className="px-3 py-2 text-right">Share</th></tr></thead>
                       <tbody>{REVENUE_SHARES.map(row => <tr key={row.party} className="border-t border-slate-200"><td className="px-3 py-3 font-bold">{row.party}</td><td className="px-3 py-3 text-slate-600">{row.role}</td><td className="px-3 py-3 text-right font-black text-orange-700">{row.share}</td></tr>)}</tbody>
                     </table>
                   </div>}
@@ -227,26 +227,26 @@ export default function ContractSigningForm({ token, status, expiresAt }: Props)
           </div>
         </section>
 
-        <section className="mt-8 rounded-2xl border border-white/10 bg-[#111723] p-6 sm:p-9">
-          <p className="text-xs font-black uppercase tracking-[.2em] text-orange-400">BoomGang signing</p>
+        <section className="mt-8 rounded-2xl border border-slate-200 bg-white p-6 text-slate-900 shadow-sm sm:p-9">
+          <p className="text-xs font-black uppercase tracking-[.2em] text-orange-700">BoomGang signing</p>
           <h2 className="mt-2 text-2xl font-black">Review, sign and download</h2>
-          <p className="mt-3 text-sm leading-6 text-slate-300">RiengRadio's representative is already named in the agreement. Only the authorised BoomGang representative needs to sign. After successful submission, the completed PDF downloads automatically.</p>
-          {expiry && <p className="mt-3 text-xs text-slate-400">This private signing link expires: {expiry} (Nairobi time).</p>}
+          <p className="mt-3 text-sm leading-6 text-slate-600">RiengRadio's representative is already named in the agreement. Only the authorised BoomGang representative needs to sign. After successful submission, the completed PDF downloads automatically.</p>
+          {expiry && <p className="mt-3 text-xs text-slate-500">This private signing link expires: {expiry} (Nairobi time).</p>}
           <form onSubmit={submit} className="mt-7 space-y-5">
             <div className="grid gap-4 sm:grid-cols-2">
-              <label className="block text-sm font-semibold text-slate-200">Full legal name<input required minLength={2} maxLength={120} autoComplete="name" value={name} onChange={e => setName(e.target.value)} disabled={busy} className="mt-2 w-full rounded-xl border border-slate-600 bg-[#0a101a] px-4 py-3 text-white outline-none focus:border-orange-400" /></label>
-              <label className="block text-sm font-semibold text-slate-200">Role / authority at BoomGang<input required minLength={2} maxLength={120} value={capacity} onChange={e => setCapacity(e.target.value)} disabled={busy} placeholder="e.g. Artist, Manager, Label Representative" className="mt-2 w-full rounded-xl border border-slate-600 bg-[#0a101a] px-4 py-3 text-white outline-none focus:border-orange-400" /></label>
-              <label className="block text-sm font-semibold text-slate-200">Legal entity / act represented<input required minLength={2} maxLength={160} value={entity} onChange={e => setEntity(e.target.value)} disabled={busy} className="mt-2 w-full rounded-xl border border-slate-600 bg-[#0a101a] px-4 py-3 text-white outline-none focus:border-orange-400" /></label>
-              <label className="block text-sm font-semibold text-slate-200">Email address<input required type="email" maxLength={254} autoComplete="email" value={email} onChange={e => setEmail(e.target.value)} disabled={busy} className="mt-2 w-full rounded-xl border border-slate-600 bg-[#0a101a] px-4 py-3 text-white outline-none focus:border-orange-400" /></label>
+              <label className="block text-sm font-semibold text-slate-700">Full legal name<input required minLength={2} maxLength={120} autoComplete="name" value={name} onChange={e => setName(e.target.value)} disabled={busy} className="mt-2 w-full rounded-xl border border-slate-300 bg-white px-4 py-3 text-slate-900 outline-none focus:border-orange-400" /></label>
+              <label className="block text-sm font-semibold text-slate-700">Role / authority at BoomGang<input required minLength={2} maxLength={120} value={capacity} onChange={e => setCapacity(e.target.value)} disabled={busy} placeholder="e.g. Artist, Manager, Label Representative" className="mt-2 w-full rounded-xl border border-slate-300 bg-white px-4 py-3 text-slate-900 outline-none focus:border-orange-400" /></label>
+              <label className="block text-sm font-semibold text-slate-700">Legal entity / act represented<input required minLength={2} maxLength={160} value={entity} onChange={e => setEntity(e.target.value)} disabled={busy} className="mt-2 w-full rounded-xl border border-slate-300 bg-white px-4 py-3 text-slate-900 outline-none focus:border-orange-400" /></label>
+              <label className="block text-sm font-semibold text-slate-700">Email address<input required type="email" maxLength={254} autoComplete="email" value={email} onChange={e => setEmail(e.target.value)} disabled={busy} className="mt-2 w-full rounded-xl border border-slate-300 bg-white px-4 py-3 text-slate-900 outline-none focus:border-orange-400" /></label>
             </div>
             <div>
-              <div className="mb-2 flex flex-wrap items-end justify-between gap-2"><label className="text-sm font-semibold text-slate-200">Your electronic signature</label><span className="text-xs text-slate-400">Draw inside the box</span></div>
+              <div className="mb-2 flex flex-wrap items-end justify-between gap-2"><label className="text-sm font-semibold text-slate-700">Your electronic signature</label><span className="text-xs text-slate-500">Draw inside the box</span></div>
               <SignaturePad value={signature} onChange={setSignature} disabled={busy} />
             </div>
-            <label className="flex cursor-pointer items-start gap-3 rounded-xl border border-white/10 bg-black/20 p-4 text-sm leading-6 text-slate-200"><input type="checkbox" checked={accepted} onChange={e => setAccepted(e.target.checked)} disabled={busy} className="mt-1 h-4 w-4 accent-orange-500" /><span>{ELECTRONIC_ACCEPTANCE_NOTICE}</span></label>
-            <p className="text-xs leading-5 text-slate-400">Signing record notice: RiengRadio will retain the signatory details, signature strokes, signing time, browser information and a privacy-protective IP verification hash with the final PDF. This records an electronic signature and intent; it does not issue a certificate-based advanced digital signature.</p>
+            <label className="flex cursor-pointer items-start gap-3 rounded-xl border border-orange-200 bg-orange-50 p-4 text-sm leading-6 text-slate-700"><input type="checkbox" checked={accepted} onChange={e => setAccepted(e.target.checked)} disabled={busy} className="mt-1 h-4 w-4 accent-orange-600" /><span>{ELECTRONIC_ACCEPTANCE_NOTICE}</span></label>
+            <p className="text-xs leading-5 text-slate-600">Signing record notice: RiengRadio will retain the signatory details, signature strokes, signing time, browser information and a privacy-protective IP verification hash with the final PDF. This records an electronic signature and intent; it does not issue a certificate-based advanced digital signature.</p>
             <button type="submit" disabled={busy || !accepted || !signature.length} className="inline-flex min-h-12 w-full items-center justify-center rounded-xl bg-orange-500 px-6 py-3 text-sm font-black text-black transition hover:bg-orange-400 disabled:cursor-not-allowed disabled:opacity-50 sm:w-auto">{busy ? 'Recording signature and preparing PDF...' : 'Sign Agreement & Download PDF'}</button>
-            {error && <p role="alert" className="rounded-lg border border-red-400/30 bg-red-400/10 p-3 text-sm text-red-200">{error}</p>}
+            {error && <p role="alert" className="rounded-lg border border-red-200 bg-red-50 p-3 text-sm text-red-700">{error}</p>}
           </form>
         </section>
         <p className="mt-5 text-center text-xs text-slate-500">Confidential agreement · riengradio.co.ke · Private signing link</p>
