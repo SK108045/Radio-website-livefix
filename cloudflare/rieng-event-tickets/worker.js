@@ -102,32 +102,32 @@ async function handleBoomGang(request, env, url) {
     if (type !== "audio/mpeg") return mediaJson({ error: "Only MP3 audio files are accepted." }, 415);
     if (!request.body) return mediaJson({ error: "No MP3 file was received." }, 400);
 
+    // R2 needs a known stream length. FixedLengthStream preserves Content-Length
+    // while streaming and rejects a body whose actual size differs from it.
+    const contentLength = Number(request.headers.get("content-length") || "0");
+    if (!Number.isSafeInteger(contentLength) || contentLength <= 0) {
+      return mediaJson({ error: "The upload did not include a valid file size. Please retry the MP3 upload." }, 411);
+    }
+    if (contentLength > max) {
+      return mediaJson({ error: "MP3 files must be no larger than 100 MB." }, 413);
+    }
+
     const key = "boomgang/audio/" + crypto.randomUUID() + ".mp3";
-    let uploadedBytes = 0;
-    const limitedBody = request.body.pipeThrough(new TransformStream({
-      transform(chunk, controller) {
-        uploadedBytes += chunk.byteLength;
-        if (uploadedBytes > max) {
-          controller.error(new Error("Upload exceeds the configured size limit."));
-          return;
-        }
-        controller.enqueue(chunk);
-      }
-    }));
+    const fixedLength = new FixedLengthStream(contentLength);
+    const putPromise = env.RADIO_ASSETS.put(key, fixedLength.readable, {
+      httpMetadata: { contentType: "audio/mpeg", cacheControl: "private, no-store, max-age=0" }
+    });
 
     try {
-      await env.RADIO_ASSETS.put(key, limitedBody, {
-        httpMetadata: { contentType: "audio/mpeg", cacheControl: "private, no-store, max-age=0" }
-      });
+      await Promise.all([
+        request.body.pipeTo(fixedLength.writable),
+        putPromise
+      ]);
     } catch {
       await env.RADIO_ASSETS.delete(key);
-      return mediaJson({ error: "MP3 upload failed or exceeded 100 MB. Please retry with a smaller file." }, 413);
+      return mediaJson({ error: "MP3 upload failed or the actual file size did not match its declared size. Please retry." }, 413);
     }
-    if (!uploadedBytes) {
-      await env.RADIO_ASSETS.delete(key);
-      return mediaJson({ error: "The uploaded MP3 was empty." }, 400);
-    }
-    return mediaJson({ ok: true, key, size: uploadedBytes }, 201);
+    return mediaJson({ ok: true, key, size: contentLength }, 201);
   }
 
   if (url.pathname === "/boomgang/publish" && request.method === "POST") {
