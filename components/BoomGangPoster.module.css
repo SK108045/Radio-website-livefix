@@ -1,0 +1,59 @@
+.poster {
+  position: relative;
+  width: 100%;
+  aspect-ratio: 2 / 3;
+  overflow: hidden;
+  isolation: isolate;
+  background: #100c09;
+}
+.image {
+  position: absolute;
+  inset: 0;
+  display: block;
+  width: 100%;
+  height: 100%;
+  object-fit: cover;
+  opacity: 0;
+  will-change: transform, opacity, filter;
+  animation-duration: 9s;
+  animation-iteration-count: infinite;
+  animation-timing-function: cubic-bezier(.2,.72,.22,1);
+}
+.first { animation-name: boomgang-pop-first; }
+.second { animation-name: boomgang-pop-second; }
+@keyframes boomgang-pop-first {
+  0% { opacity: 0; transform: translate3d(-24px, 28px, 0) scale(.78) rotate(-3deg); filter: blur(9px); }
+  6%, 40% { opacity: 1; transform: translate3d(0, 0, 0) scale(1) rotate(0); filter: blur(0); }
+  49%, 100% { opacity: 0; transform: translate3d(22px, -18px, 0) scale(.88) rotate(2deg); filter: blur(7px); }
+}
+@keyframes boomgang-pop-second {
+  0%, 46% { opacity: 0; transform: translate3d(24px, -22px, 0) scale(.8) rotate(3deg); filter: blur(9px); }
+  53%, 88% { opacity: 1; transform: translate3d(0, 0, 0) scale(1) rotate(0); filter: blur(0); }
+  97%, 100% { opacity: 0; transform: translate3d(-20px, 18px, 0) scale(.88) rotate(-2deg); filter: blur(7px); }
+}
+.fallback {
+  position: absolute;
+  inset: 0;
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  justify-content: center;
+  gap: 5px;
+  background: radial-gradient(circle at 50% 45%, rgba(255,112,25,.25), transparent 52%), #100c09;
+  color: #ff741a;
+  font-size: clamp(30px, 5vw, 52px);
+  font-weight: 950;
+  letter-spacing: -.06em;
+  line-height: .95;
+}
+.pulse {
+  position: absolute;
+  inset: 0;
+  pointer-events: none;
+  box-shadow: inset 0 0 0 1px rgba(255,255,255,.08), inset 0 0 55px rgba(0,0,0,.22);
+}
+@media (prefers-reduced-motion: reduce) {
+  .image { animation: none; }
+  .first { opacity: 1; transform: none; filter: none; }
+  .second { display: none; }
+}
