@@ -8,7 +8,7 @@ export async function POST(req: NextRequest) {
   const title = typeof body?.title === 'string' ? body.title.trim() : ''
   const coverKey = typeof body?.coverKey === 'string' ? body.coverKey : ''
   if (!title || title.length > 120 || !/^boomgang\/cover\.(jpg|png|webp)$/.test(coverKey)) return NextResponse.json({ error: 'Enter the song name and upload a cover photo.' }, { status: 400 })
-  const base = process.env.BOOMGANG_MEDIA_URL || 'https://rieng-boomgang-media.johnwakaba146.workers.dev'
+  const base = process.env.BOOMGANG_MEDIA_URL || 'https://rieng-event-tickets.johnwakaba146.workers.dev/boomgang'
   try {
     const response = await fetch(base.replace(/\/$/, '') + '/publish', {
       method: 'POST', headers: { 'content-type': 'application/json', authorization: 'Bearer ' + createUploadToken('publish') },
