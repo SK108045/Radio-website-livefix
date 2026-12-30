@@ -79,6 +79,7 @@ async function handleBoomGang(request, env, url) {
       published: true,
       title: String(release.title || ""),
       crew: "BoomGang Crew",
+      testMode: release.testMode === true,
       updatedAt: release.updatedAt || null
     });
   }
@@ -94,7 +95,7 @@ async function handleBoomGang(request, env, url) {
 
   if (url.pathname === "/boomgang/upload" && request.method === "POST") {
     const kind = url.searchParams.get("kind");
-    if (kind !== "audio" || !await validMediaToken(request, env.RADIO_BACKEND_TOKEN, "audio")) {
+    if (!["audio", "test-audio"].includes(kind) || !await validMediaToken(request, env.RADIO_BACKEND_TOKEN, kind)) {
       return mediaJson({ error: "Unauthorized MP3 upload." }, 401);
     }
     const type = request.headers.get("content-type") || "";
@@ -112,7 +113,10 @@ async function handleBoomGang(request, env, url) {
       return mediaJson({ error: "MP3 files must be no larger than 100 MB." }, 413);
     }
 
-    const key = "boomgang/audio/" + crypto.randomUUID() + ".mp3";
+    const uploadId = crypto.randomUUID();
+    const key = kind === "test-audio"
+      ? "boomgang/test/audio/" + uploadId + ".mp3"
+      : "boomgang/audio/" + uploadId + ".mp3";
     const fixedLength = new FixedLengthStream(contentLength);
     const putPromise = env.RADIO_ASSETS.put(key, fixedLength.readable, {
       httpMetadata: { contentType: "audio/mpeg", cacheControl: "private, no-store, max-age=0" }
@@ -127,12 +131,15 @@ async function handleBoomGang(request, env, url) {
       await env.RADIO_ASSETS.delete(key);
       return mediaJson({ error: "MP3 upload failed or the actual file size did not match its declared size. Please retry." }, 413);
     }
-    return mediaJson({ ok: true, key, size: contentLength }, 201);
+    return mediaJson({ ok: true, key, testId: uploadId, size: contentLength }, 201);
   }
 
   if (url.pathname === "/boomgang/publish" && request.method === "POST") {
     if (!await validMediaToken(request, env.RADIO_BACKEND_TOKEN, "publish")) {
       return mediaJson({ error: "Unauthorized." }, 401);
+    }
+    if (await env.RADIO_ASSETS.head("boomgang/test/active.json")) {
+      return mediaJson({ error: "A test release is currently live. Delete the test release before publishing the official song." }, 409);
     }
     const body = await request.json().catch(() => null);
     const title = typeof body?.title === "string" ? body.title.trim() : "";
@@ -157,6 +164,144 @@ async function handleBoomGang(request, env, url) {
       httpMetadata: { contentType: "application/json", cacheControl: "private, no-store, max-age=0" }
     });
     return mediaJson({ ok: true, release: { published: true, title, crew: "BoomGang Crew", updatedAt: release.updatedAt } });
+  }
+
+  if (url.pathname === "/boomgang/test/status" && request.method === "GET") {
+    if (!authorized(request, env.RADIO_BACKEND_TOKEN)) return mediaJson({ error: "Unauthorized." }, 401);
+    const activeObject = await env.RADIO_ASSETS.get("boomgang/test/active.json");
+    if (!activeObject) return mediaJson({ active: false });
+    try {
+      const active = JSON.parse(await activeObject.text());
+      return mediaJson({
+        active: true,
+        testId: active.testId,
+        title: active.title,
+        audioKey: active.audioKey,
+        createdAt: active.createdAt
+      });
+    } catch {
+      return mediaJson({ error: "Test release state is unavailable. Contact RIENG support before deleting files." }, 503);
+    }
+  }
+
+  if (url.pathname === "/boomgang/test/publish" && request.method === "POST") {
+    if (!authorized(request, env.RADIO_BACKEND_TOKEN)) return mediaJson({ error: "Unauthorized." }, 401);
+    const body = await request.json().catch(() => null);
+    const title = typeof body?.title === "string" ? body.title.trim() : "";
+    const audioKey = typeof body?.audioKey === "string" ? body.audioKey : "";
+    const testId = typeof body?.testId === "string" ? body.testId : "";
+    const match = /^boomgang\\/test\\/audio\\/([0-9a-f-]{36})\\.mp3$/.exec(audioKey);
+    if (!title || title.length > 120 || !match || match[1] !== testId) {
+      return mediaJson({ error: "Enter a valid test title and uploaded MP3." }, 400);
+    }
+    if (await env.RADIO_ASSETS.head("boomgang/test/active.json")) {
+      return mediaJson({ error: "Another test release is already active. Delete it before starting another test." }, 409);
+    }
+    const audioObject = await env.RADIO_ASSETS.head(audioKey);
+    if (!audioObject || audioObject.httpMetadata?.contentType !== "audio/mpeg") {
+      return mediaJson({ error: "The test MP3 could not be verified in Cloudflare R2." }, 400);
+    }
+
+    const currentObject = await env.RADIO_ASSETS.get("boomgang/current.json");
+    const backupKey = "boomgang/test/backups/" + testId + ".json";
+    let previousExists = false;
+    if (currentObject) {
+      const previousJson = await currentObject.text();
+      try {
+        JSON.parse(previousJson);
+      } catch {
+        return mediaJson({ error: "The current release manifest is unreadable. The test was not published." }, 503);
+      }
+      await env.RADIO_ASSETS.put(backupKey, previousJson, {
+        httpMetadata: { contentType: "application/json", cacheControl: "private, no-store, max-age=0" }
+      });
+      previousExists = true;
+    }
+
+    const createdAt = new Date().toISOString();
+    const marker = { testId, title, audioKey, backupKey, previousExists, createdAt };
+    const release = {
+      published: true,
+      title,
+      crew: "BoomGang Crew",
+      audioKey,
+      testMode: true,
+      testId,
+      updatedAt: createdAt
+    };
+
+    // Set the lock first. If publishing the test manifest fails, cleanup can
+    // safely remove the marker without overwriting an unchanged live release.
+    await env.RADIO_ASSETS.put("boomgang/test/active.json", JSON.stringify(marker), {
+      httpMetadata: { contentType: "application/json", cacheControl: "private, no-store, max-age=0" }
+    });
+    try {
+      await env.RADIO_ASSETS.put("boomgang/current.json", JSON.stringify(release), {
+        httpMetadata: { contentType: "application/json", cacheControl: "private, no-store, max-age=0" }
+      });
+    } catch (error) {
+      await env.RADIO_ASSETS.delete("boomgang/test/active.json");
+      if (previousExists) await env.RADIO_ASSETS.delete(backupKey);
+      throw error;
+    }
+    return mediaJson({
+      ok: true,
+      testId,
+      release: { published: true, title, crew: "BoomGang Crew", testMode: true, updatedAt: createdAt }
+    }, 201);
+  }
+
+  if (url.pathname === "/boomgang/test/cleanup" && request.method === "POST") {
+    if (!authorized(request, env.RADIO_BACKEND_TOKEN)) return mediaJson({ error: "Unauthorized." }, 401);
+    const body = await request.json().catch(() => null);
+    const audioKey = typeof body?.audioKey === "string" ? body.audioKey : "";
+    const testId = typeof body?.testId === "string" ? body.testId : "";
+    const match = /^boomgang\\/test\\/audio\\/([0-9a-f-]{36})\\.mp3$/.exec(audioKey);
+    if (!match || match[1] !== testId) return mediaJson({ error: "Invalid test upload key." }, 400);
+
+    let restoredPrevious = false;
+    const activeObject = await env.RADIO_ASSETS.get("boomgang/test/active.json");
+    if (activeObject) {
+      let active;
+      try {
+        active = JSON.parse(await activeObject.text());
+      } catch {
+        return mediaJson({ error: "Test state is unreadable. No files were deleted." }, 503);
+      }
+      if (active.testId !== testId || active.audioKey !== audioKey) {
+        return mediaJson({ error: "The active test belongs to a different upload. No files were deleted." }, 409);
+      }
+
+      const currentObject = await env.RADIO_ASSETS.get("boomgang/current.json");
+      if (currentObject) {
+        let current;
+        try {
+          current = JSON.parse(await currentObject.text());
+        } catch {
+          return mediaJson({ error: "The current release manifest is unreadable. No files were deleted." }, 503);
+        }
+        // Restore only while this exact test is still the public release.
+        // Never replace a newer official release that was published elsewhere.
+        if (current.testMode === true && current.testId === testId) {
+          if (active.previousExists) {
+            const backup = await env.RADIO_ASSETS.get(active.backupKey);
+            if (!backup) return mediaJson({ error: "The previous release backup is missing. No files were deleted." }, 503);
+            await env.RADIO_ASSETS.put("boomgang/current.json", await backup.text(), {
+              httpMetadata: { contentType: "application/json", cacheControl: "private, no-store, max-age=0" }
+            });
+          } else {
+            await env.RADIO_ASSETS.delete("boomgang/current.json");
+          }
+          restoredPrevious = true;
+        }
+      }
+
+      await env.RADIO_ASSETS.delete("boomgang/test/active.json");
+      if (active.backupKey) await env.RADIO_ASSETS.delete(active.backupKey);
+    }
+
+    await env.RADIO_ASSETS.delete(audioKey);
+    return mediaJson({ ok: true, deleted: true, restoredPrevious, testId });
   }
 
   if (url.pathname === "/boomgang/playback" && (request.method === "GET" || request.method === "HEAD")) {
